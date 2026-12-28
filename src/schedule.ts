@@ -13,12 +13,20 @@ export function validate(p:Plan){
  if(key==='ID'&&k!=='Basplan'){if(ids.has(x))bad('ange ett unikt ID');ids.add(x)}
  if(dates.includes(key)&&x&&(!Number.isFinite(day(x))||iso(day(x))!==x||x<'1970'||x>'2200'))bad('ange ÅÅÅÅ-MM-DD, 1970–2199')
  if(typeof x==='number'&&(!Number.isFinite(x)||x>100000||x<(key==='Förskjutning'?-10000:0)||(!/timmar|Kapacitet/i.test(key)&&!Number.isInteger(x))||(['Procent','Tillgänglighet'].includes(key)&&x>100)||(['Arbetstimmar','Kapacitet'].includes(key)&&x>24)))bad('kontrollera talets intervall')
+ if(key==='Arbetstimmar'&&x<=0)bad('ange ett positivt timantal')
+ if(key==='Arbetsdagar'&&new Set(x).size!==x.length)bad('ange varje veckodag en gång')
  if(key==='Arbetsdagar'&&!/^[1-7]+$/.test(x))bad('välj arbetsdagar 1–7')
  if(key==='Färg'&&!/^#[\da-f]{6}$/i.test(x))bad('ange #RRGGBB')
  if(choices[key]&&!(k==='Kalender'?exceptions:choices[key]).includes(x))bad('välj giltigt alternativ')
  if(key==='Slutdatum'&&x<r.Datum||key==='FaktisktSlut'&&x&&x<r.FaktiskStart)bad('slut före start')
  }
  })
+ const historical=new Set<string>()
+ p.Basplan.forEach((b,i)=>{
+ if(historical.has(b.ID)||!['Projekt','Fas','Aktivitet','Milstolpe'].includes(b.Objekt)||((!b.Start||!b.Slut)&&b.Objekt!=='Fas')||b.Start>b.Slut)throw Error('Basplan rad '+(i+2)+': kontrollera ID, objekt och datum')
+ historical.add(b.ID)
+ })
+ if(p.Basplan.length&&p.Basplan.filter(b=>b.Objekt==='Projekt'&&b.ID===p.Projekt[0].ID).length!==1)throw Error('Basplan: ange projektets ID på projektraden')
  const pairs=new Set()
  p.Resurstilldelning.forEach((r,i)=>{
  const key=JSON.stringify(r)
@@ -50,7 +58,7 @@ export function schedule(p:Plan){
  const floor=Math.max(last+1,index(f.Tidigast))+f.Väntetid
  function visit(a:Node){
  if(a.start)return
- if(path.includes(a))throw Error('Beroenden Från/Till: bryt cirkeln '+[...path.slice(path.indexOf(a)),a].map(t=>t.Aktivitet).join(' → '))
+ if(path.includes(a))throw Error('Beroenden Från/Till: bryt cirkeln '+[...path.slice(path.indexOf(a)),a].reverse().map(t=>t.Aktivitet).join(' → '))
  path.push(a)
  if(a.es<=floor){a.es=floor;a.reason='Fasgräns · '+f.Fasnamn}
  for(const b of a.incoming){
@@ -81,7 +89,7 @@ export function schedule(p:Plan){
  limit=Math.min(...f.list.map(a=>a.ls))-1-f.Väntetid
  early=Math.min(...f.list.map(a=>a.es))-1-f.Väntetid
  }
- const end=date(Math.max(0,last))
+ const end=date(Math.max(0,last));if(end>='2200')throw Error('Planen måste sluta före år 2200')
  return {cal,phases,now,end,get,list:[...tasks.values()],base,delta:diff(end,P.Måldatum)}
 }
 export type Schedule=ReturnType<typeof schedule>

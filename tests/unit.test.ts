@@ -67,3 +67,24 @@ test('last',async()=>{
  writeFileSync('/tmp/load.xlsx',new Uint8Array(bytes))
  console.time('import');expect((await read(bytes)).Aktiviteter.length).toBe(1000);console.timeEnd('import')
 },30000)
+test('datumgränser, undantag, glapp och tidigareläggning',()=>{
+ const p=fixture()
+ p.Projekt[0].Projektstart='2024-02-29'
+ const s=schedule(p)
+ expect(s.get('A').end).toBe('2024-03-04')
+ expect(s.cal.date(s.cal.index('2024-04-01'))).toBe('2024-04-01')
+ expect(s.cal.date(s.cal.index('2023-12-31'))).toBe('2024-01-01')
+ p.Kalender=[{...rule(),Datum:'2024-03-02',Slutdatum:'2024-03-02',Typ:'Arbetsdag'}]
+ expect(schedule(p).get('A').end).toBe('2024-03-02')
+ p.Faser.splice(1,0,{...phase(),Fasnamn:'Tom',Ordning:2,Väntetid:30})
+ p.Faser[2].Ordning=3
+ expect(schedule(p).get('D').es).toBe(5)
+ p.Faser[2].Väntetid=2
+ expect(schedule(p).get('D').es).toBe(7)
+ p.Aktiviteter[1].Dagar=5
+ expect(schedule(p).get('B').float).toBe(0)
+ p.Aktiviteter[2].FaktiskStart='2024-03-12'
+ p.Beroenden=[]
+ expect(schedule(p).get('C').start).toBe('2024-02-29')
+ expect(schedule(p).get('C').FaktiskStart).toBe('2024-03-12')
+})
