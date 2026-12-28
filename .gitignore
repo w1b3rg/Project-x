@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.xls*
+*.csv
+*.local*
+.env*
+exports/
+test-results/
+playwright-report/
+*.log
+*.tmp
+~*
