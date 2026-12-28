@@ -1,1 +1,38 @@
-{"name":"project-x","private":true,"type":"module","scripts":{"build":"tsc && vite build && node offline.mjs","test":"vitest run tests/unit.test.ts","lint":"eslint src","dev":"vite","e2e":"playwright test tests/browser.spec.ts"},"dependencies":{"exceljs":"^4.4.0","fflate":"^0.8.4","lucide-react":"^1.96.0","react":"^19.3.1","react-dom":"^19.3.1"},"devDependencies":{"@playwright/test":"^1.66.1","@tailwindcss/vite":"^4.3.5","@types/node":"^24.19.5","@types/react":"^19.3.4","@types/react-dom":"^19.3.0","@vitejs/plugin-react":"^5.2.0","eslint":"^9.39.5","prettier":"^3.10.3","tailwindcss":"^4.3.5","typescript":"^5.9.3","typescript-eslint":"^8.78.0","vite":"^7.3.8","vitest":"^4.1.12"},"overrides":{"unzipper":"0.12.5","uuid":"11.1.1"}}
+{
+  "name": "project-x",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && vite build && node offline.mjs",
+    "test": "vitest run tests/unit.test.ts",
+    "lint": "eslint src",
+    "dev": "vite",
+    "e2e": "playwright test tests/browser.spec.ts"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.78.0",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "unzipper": "0.12.5",
+    "uuid": "11.1.1"
+  }
+}

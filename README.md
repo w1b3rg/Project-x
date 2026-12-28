@@ -20,3 +20,7 @@ Node 24. Kör `npm ci`, `npm test`, `npm run build` och `npx vite preview`. Öpp
 Efter första kompletta hämtningen kan appen installeras via webbläsarens appmeny eller i Safari via Dela → Lägg till på hemskärmen. Exportera innan du stänger alla flikar för att aktivera en väntande uppdatering.
 
 För GitHub Pages väljs **Settings → Pages → Source → GitHub Actions**. Arbetsflödet publicerar enbart dist efter kontroller på main. Se [arkitektur och Excel-format](ARCHITECTURE.md), [tester](TESTING.md), [plan](PLAN.md) och [ändringar](CHANGELOG.md).
+
+## Arbetsytan
+
+Sök i hela projektet med Ctrl eller Cmd + K. Klicka på länkpilen för att redigera en föregångare hos målaktiviteten. Filter påverkar endast visningen. I Gantt visar reglagen längst ned delning, tabellförskjutning och zoom. På mindre skärmar kan verktygsraden rullas i sidled. Växla till Lista för alla kolumner. Aktivitetslängd är ett helt antal arbetsdagar. Ange färdiggrad för precis uppföljning. Statusvalet Pågående sätter 50 procent som utgångsvärde.
