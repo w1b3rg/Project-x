@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, devices } from "@playwright/test";
 for (const width of [1440, 390, 768, 1024, 1920])
   test("arbetsflöde " + width, async ({ page, context }) => {
     const secret = "PX_TEST_8451",
@@ -67,16 +67,14 @@ for (const width of [1440, 390, 768, 1024, 1920])
     await page.locator('[title="Exportera Excel"]').click();
     const file = await download;
     await page.reload();
-    await page
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "plan.xlsx",
-        mimeType:
-          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        buffer: await (
-          await import("node:fs/promises")
-        ).readFile((await file.path())!),
-      });
+    await page.locator("input[type=file]").setInputFiles({
+      name: "plan.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: await (
+        await import("node:fs/promises")
+      ).readFile((await file.path())!),
+    });
     await click("Importera");
     await expect(page.locator(".bar i")).toHaveAttribute("style", /50%/);
     const data = await page.evaluate(async () => {
@@ -195,7 +193,9 @@ test("dragning, länkar, filter och kritisk väg", async ({ page }) => {
   const left = (await bar.locator("[data-mode=left]").boundingBox())!;
   await drag(left.x + 3, left.y + 8, 38, 0);
   await expect(page.getByLabel("Dagar A", { exact: true })).toHaveValue("2");
-  await expect(page.getByLabel("Slut A", { exact: true })).toHaveValue("2027-01-06");
+  await expect(page.getByLabel("Slut A", { exact: true })).toHaveValue(
+    "2027-01-06",
+  );
   await page.getByTitle("Ångra").click();
   await bar.hover();
   const percent = (await bar.locator("[data-mode=percent]").boundingBox())!;
@@ -210,4 +210,71 @@ test("dragning, länkar, filter och kritisk väg", async ({ page }) => {
   await page.getByLabel("Snabbfilter").selectOption("Kritiska");
   await expect(page.locator(".diamond")).toHaveCount(0);
   await expect(page.locator('[title^="Dold koppling"]')).toHaveCount(1);
+});
+
+test("pekläge, sökning, manifest och nypzoom", async ({
+  browser,
+  browserName,
+  baseURL,
+}) => {
+  test.skip(browserName !== "chromium", "CDP krävs");
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  try {
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await page.goto(baseURL!);
+    const client = await ctx.newCDPSession(page);
+    await client.send("Page.enable");
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    const manifest = await client.send("Page.getAppManifest");
+    expect(manifest.errors).toEqual([]);
+    expect(JSON.parse(manifest.data!).name).toBe("Project X");
+    console.log(
+      "installability",
+      await client.send("Page.getInstallabilityErrors"),
+    );
+    await page.locator("input[type=file]").setInputFiles("/tmp/check.xlsx");
+    await page.getByText("Importera", { exact: true }).tap();
+    await page.locator(".bar:not(.summary)").first().tap();
+    await page.getByRole("dialog").waitFor({ timeout: 5000 });
+    await page.locator("article").getByLabel("Procent").fill("65");
+    await page.getByText("Tillämpa", { exact: true }).tap();
+    await page.getByTitle("Sök i projektet (Ctrl K)").tap();
+    await page.getByPlaceholder(/Aktivitet, ID/).fill("Åsa");
+    expect(await page.locator(".reportrow").count()).toBe(1);
+    await page.locator(".reportrow").tap();
+    expect(
+      await page.locator("article").getByLabel("Procent").inputValue(),
+    ).toBe("65");
+    await page.getByTitle("Stäng", { exact: true }).tap();
+    const zoom = page.getByLabel("Zoom", { exact: true }).first();
+    const before = await zoom.inputValue();
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [
+        { x: 210, y: 350 },
+        { x: 280, y: 350 },
+      ],
+    });
+    for (let i = 1; i <= 5; i++)
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [
+          { x: 210 - i * 6, y: 350 },
+          { x: 280 + i * 6, y: 350 },
+        ],
+      });
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+
+    await expect.poll(() => zoom.inputValue()).not.toBe(before);
+    expect(errors).toEqual([]);
+  } finally {
+    await ctx.close();
+  }
 });

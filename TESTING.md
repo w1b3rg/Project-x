@@ -4,7 +4,7 @@ Kör npm ci, npm run lint, npm test, npm run build och npm run e2e i den ordning
 
 ## Lokalt produktionsbygge
 
-Sex Vitest-grupper och åtta Playwright-fall i Chromium passerade. Strict TypeScript och ESLint passerade.
+Sex Vitest-grupper och nio Playwright-fall i Chromium passerade. Strict TypeScript och ESLint passerade.
 
 - Test 1–5. Referensplanen ger 4–6, 4–5, 7–8 och 11–12 januari 2027, glapp 0/3/0/0. Fem dagar för A ger slut 14 januari med oförändrad basplan. Ledigt 6 januari ger slut 13 januari. Fyra länktyper, förskjutningar, borttagning, cykel, skottdag, extra arbetsdag, parallell kritisk väg och tom fas ingår.
 - Test 6–7. ExcelJS återläsning jämför hela modellen. openpyxl öppnade den syntetiska arbetsboken och identifierade elva blad med filter och frysta rubriker. ID 001 var text. Datum, Åsa och kommentar med likhetstecken och radbrytning bevarades. Testade ogiltiga filer, version, blad, rubriker, ID, datum och länkar. Trasig import lämnar öppet projekt intakt.
@@ -20,6 +20,8 @@ Kvar för verifiering är bland annat fysisk mobil, Safari, Edge, installation f
 
 - Playwright Firefox 1 440 px körde användarresan med basplan mot den lokala förhandsservern. WebKit 390 px körde användarresan offline. Båda passerade. WebKit kördes med isolerade Debian-bibliotek. Emuleringen verifierar inte iOS filväljare eller verklig pekinmatning.
 - För att välja annan installerad Playwright-motor, ange ENGINE=firefox eller ENGINE=webkit. Projektets CI kör Chromium.
-- Musflödet omfattar flytt, vänsterkant med bibehållet slut, procenthandtag, högerkant, länkskapande, ångra och filter med dold länk. Återstår att verifiera separat bland annat nypzoom, uppdatering under längre redigering och överskrivning med File System Access API.
+- Musflödet omfattar flytt, vänsterkant med bibehållet slut, procenthandtag, högerkant, länkskapande, ångra och filter med dold länk. Återstår att verifiera separat bland annat uppdatering under längre redigering och överskrivning med File System Access API.
 - npm audit --omit=dev rapporterade 0 kända sårbarheter. Det utesluter inte fel i paketerade bibliotek eller specialkonstruerade arbetsböcker.
-- I slutkörningen med 1 000 aktiviteter mättes 4 415 ms för laddning inklusive filval, 152 ms för zoomval och 679 ms för rullning fram till verifierad rad. Mätningarna innehåller Playwright- och DOM-väntetider och avser inte bildfrekvens.
+- I slutkörningen med 1 000 aktiviteter mättes 4 374 ms för laddning inklusive filval, 304 ms för zoomval och 781 ms för rullning fram till verifierad rad. Mätningarna innehåller Playwright- och DOM-väntetider och avser inte bildfrekvens.
+- Extra test med emulerad pekskärm i Chromium öppnade en Gantt-stapel med tryck, uppdaterade procent, sökte via resurs och kontrollerade manifest samt nypzoom. Första nypgesten återställdes av dubbla händelser. Zoom utgår nu från gestens ursprungsavstånd och testet passerade.
+- I separat temporär Chromium-profil gav Page.getInstallabilityErrors inga fel. PWA.install, PWA.launch och PWA.uninstall passerade via Chrome DevTools Protocol mot localhost. Ingen fysisk enhet eller manuell butiksinstallation användes.

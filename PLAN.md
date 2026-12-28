@@ -29,7 +29,7 @@ Kryss betyder genomförd utvecklingsetapp. Testomfattning och öppna kontroller 
 | 5–7 | Svenska, ISO-vecka, ljus/mörk, minimerbar meny, tio vyer inklusive modaler, filmall, släppzon och instruktioner. Separat språkpaket saknas. |
 | 8–9 | Fyrstegsguide, kalender med undantag, fält för fas, omordning, duplicering, borttagning, summering, tomma faser och automatisk fasgräns. |
 | 10 | ID, ansvar, prioritet, timmar, aktuella och faktiska datum, procent, länkar, milstolpar. Panel, direktredigering, kontextmeny och kopia. |
-| 11–13 | Synkroniserad rullning, kolumner, sortering, datumskala, referenslinjer, zoom, navigering, dra för start, längd, färdiggrad och länkar. Touch använder panel. Nypzoom och samtliga handtag återstår att verifiera på enheter. |
+| 11–13 | Synkroniserad rullning, kolumner, sortering, datumskala, referenslinjer, zoom, navigering, dra för start, längd, färdiggrad och länkar. Touch använder panel. Nypzoom och handtag har testats med emulering respektive mus. Fysiska enheter återstår. |
 | 14–17 | FS, SS, FF, SF, positiv och negativ förskjutning, cykelkedja, topologisk ordning, konsekvensdialog med detaljer, CPM mot beräknat slut, glapp och mål separat. |
 | 18–21 | Basplan med stabila ID, differenser, statusdatum, viktning, statusfördelning, länkar till listor, risk, blockering och milstolpsgrupper. |
 | 22–24 | Kapacitet per dag och delad insats, global sökning, kombinerade filter, dold koppling, ångra/gör om och genvägar. |

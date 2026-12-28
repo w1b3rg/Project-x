@@ -122,6 +122,7 @@ export function Gantt({
     [size, U] = useState([innerWidth, innerHeight]),
     [offset, O] = useState(0),
     [preview, D] = useState<{ s: Schedule; text: string } | null>(null);
+  const gesture = useRef({ distance: 0, zoom: 1 });
   const touch = useRef(false);
   const box = useRef<HTMLDivElement>(null),
     focus = useRef<number | null>(null),
@@ -184,23 +185,28 @@ export function Gantt({
         change(zoom * (e.deltaY < 0 ? 1.2 : 0.83));
       }
     }
-    let distance = 0;
+
     function pinch(e: TouchEvent) {
-      if (e.touches.length !== 2) {
-        distance = 0;
+      if (table || e.touches.length !== 2) {
+        gesture.current.distance = 0;
         return;
       }
       e.preventDefault();
       const [a, b] = e.touches,
         d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-      if (distance) change((zoom * d) / distance);
-      distance = d;
+      if (e.type === "touchstart" || !gesture.current.distance) {
+        gesture.current = { distance: d, zoom };
+      } else change((gesture.current.zoom * d) / gesture.current.distance);
     }
     el.addEventListener("wheel", wheel, { passive: false });
+    el.addEventListener("touchstart", pinch, { passive: false });
+    el.addEventListener("touchend", pinch);
     el.addEventListener("touchmove", pinch, { passive: false });
     return () => {
       observer.disconnect();
       el.removeEventListener("wheel", wheel);
+      el.removeEventListener("touchstart", pinch);
+      el.removeEventListener("touchend", pinch);
       el.removeEventListener("touchmove", pinch);
     };
   }, [zoom, view, start, table]);
