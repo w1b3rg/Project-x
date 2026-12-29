@@ -42,3 +42,5 @@ Använd den genererade mallen. Behåll blad och rubriker. ID är unik text, äve
 `public/guide-sv.mp4` (H.264/AAC) visar Project X med ett fiktivt exempel. Berättarrösten skapades lokalt med Piper och den [svenska NST-modellen](https://huggingface.co/rhasspy/piper-voices/blob/main/sv/sv_SE/nst/medium/MODEL_CARD). WebVTT-filen innehåller svensk textning. Vid ändring av filmen behöver även undertexter, stegtider och längd uppdateras.
 
 Service workern hämtar den färdiga filmen och textningen med övriga statiska resurser vid installation. För en begäran om ett byteintervall i den cachelagrade filmen returnerar den 206 och motsvarande del av filen, eller 416 om intervallet ligger utanför filen. Det gör att webbläsaren kan söka i filmen utan nätverk.
+
+Om hjälpen öppnas innan service workern styr sidan läser spelaren först in filmen som en lokal Blob. Detta undviker att webbläsaren fortsätter att begära byteintervall via nätverket vid kapitelhopp efter övergång till offlineläge. Den tillfälliga objektadressen frigörs när hjälpen stängs. Vid nätfel försöker spelaren även använda den ordinarie adressen.

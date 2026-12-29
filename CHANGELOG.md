@@ -29,3 +29,4 @@
 
 - Interaktiv svensk videoguide i Hjälp. Nio kapitel, valfri textning, justerbar hastighet, 46 klickbara steg och en övningsfråga per kapitel.
 - Uppspelning och kapitelhopp offline. Den korta hjälpen i text finns kvar under spelaren.
+- Första uppspelningen stöder byte till offlineläge även när filmen startade innan service workern tog över sidan.

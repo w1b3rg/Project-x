@@ -17,7 +17,40 @@ function time(seconds: number) {
   return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
 }
 
+const movie = "./guide-sv.mp4";
+
+// A stream opened before the service worker takes control can keep using
+// the network for every seek. Use a self-contained source on first visit.
+function useMovie() {
+  const [controlled] = useState(() => !!navigator.serviceWorker?.controller);
+  const [src, setSrc] = useState(controlled ? movie : undefined);
+  useEffect(() => {
+    if (controlled) return;
+    const controller = new AbortController();
+    let local: string | undefined;
+    fetch(movie, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        return response.blob();
+      })
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        local = URL.createObjectURL(blob);
+        setSrc(local);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSrc(movie);
+      });
+    return () => {
+      controller.abort();
+      if (local) URL.revokeObjectURL(local);
+    };
+  }, [controlled]);
+  return src;
+}
+
 export function Guide() {
+  const src = useMovie();
   const player = useRef<HTMLVideoElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const pending = useRef<number | undefined>(undefined);
@@ -78,7 +111,7 @@ export function Guide() {
         <div className="screen" ref={stage}>
           <video
             ref={player}
-            src="./guide-sv.mp4"
+            src={src}
             controls
             playsInline
             preload="metadata"
@@ -203,9 +236,10 @@ export function Guide() {
                   <small>{copy.eyebrow}</small>
                   <h3>{copy.title}</h3>
                   <p>{copy.intro}</p>
-                  <button onClick={() => seek(0)}>
+                  <button disabled={!src} onClick={() => seek(0)}>
                     <Play fill="currentColor" />
-                    {copy.play} · {time(Math.round(duration))}
+                    {src ? copy.play : copy.loading} ·{" "}
+                    {time(Math.round(duration))}
                   </button>
                 </div>
               </div>
@@ -214,7 +248,7 @@ export function Guide() {
         </div>
         <div className="lessonTools">
           <button
-            disabled={failed}
+            disabled={failed || !src}
 
             onClick={() => (quiz ? ask(undefined) : practice())}
           >
@@ -268,6 +302,7 @@ export function Guide() {
         {chapters.map((c, i) => (
           <button
             key={c.at}
+            disabled={!src}
             className={i === index ? "active" : ""}
             aria-current={i === index ? "step" : undefined}
             onClick={() => seek(c.at)}
@@ -288,6 +323,7 @@ export function Guide() {
         {chapter.steps.map((step, i) => (
           <button
             key={step.at}
+            disabled={!src}
             className={i === current ? "active" : ""}
             onClick={() => seek(step.at)}
           >

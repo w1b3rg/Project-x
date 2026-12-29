@@ -8,11 +8,12 @@ Kör npm ci, npm run lint, npm test, npm run build och npm run e2e i den ordning
 
 ESLint, TypeScript och produktionsbygget passerade. Av 13 godkända Vitest-grupper kontrollerar den nya alla 46 stegens starttider mot WebVTT och frågornas koppling till de nio kapitlen.
 
-Alla 16 Playwright-fall passerade i Chromium. De två nya Playwright-fallen i `tests/guide.spec.ts` passerade lokalt i Chromium, Edge, Firefox och WebKit på Linux. CI använder Chrome för dessa fall för stöd för H.264 och AAC. Kör dem separat efter bygge och enhetstest med `npm run e2e -- --grep Videoguide`.
+De 14 befintliga Playwright-fallen passerade i Chromium. De tre nya Playwright-fallen i `tests/guide.spec.ts` passerade lokalt i Chromium, Edge, Firefox och WebKit på Linux. CI använder Chrome för dessa fall för stöd för H.264 och AAC. Kör dem separat efter bygge och enhetstest med `npm run e2e -- --grep Videoguide`.
 
 - Vid 1440 px öppnas guiden med ett importerat projekt. Projektnamnet finns kvar efter stängning.
 - Vid 390 px bryts nätverket efter service worker-aktivering. Testet laddar om sidan och kontrollerar delhämtning från början och slutet av filmen samt svar för ett ogiltigt byteintervall.
-- Båda kontrollerar uppspelning, längd, aktiva undertexter, kapitelbyte, paus vid fråga, två svar, återupptagning, hastighet, hopp till sista steget, omspelning, texthjälp och att uppspelningen stannar vid stängning.
+- Båda skärmstorlekarna kontrollerar uppspelning, längd, aktiva undertexter, kapitelbyte, paus vid fråga, två svar, återupptagning, hastighet, hopp till sista steget, omspelning, texthjälp och att uppspelningen stannar vid stängning.
+- Ett tredje fall fördröjer första installationen tills filmen redan spelar. Därefter bryts nätverket och testet hoppar till slutkapitlet och tillbaka utan omladdning. Detta återskapade ett tidigare uppspelningsfel och passerade efter byte till lokal filmkälla vid första besöket.
 - Skärmbilder granskades i Chromium. Film och frågor ryms på bredden vid 390, 768, 1024 och 1440 px. Detta är webbläsartester, utan fysiska mobiler eller Apple Safari.
 
 ### Version 0.2.0

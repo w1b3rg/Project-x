@@ -246,6 +246,7 @@ export const guide = {
   intro:
     "Följ ett exempel i Project X, från första fasen till en sparad Excel-fil.",
   play: "Spela guiden",
+  loading: "Laddar filmen…",
   restart: "Spela från början",
   chapterList: "Kapitel",
   closeQuiz: "Stäng frågan",

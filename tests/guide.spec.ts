@@ -111,3 +111,45 @@ test.describe("Videoguide", () => {
     );
   }
 });
+
+test("Videoguide kan gå offline under första uppspelningen", async ({
+  page,
+  context,
+}) => {
+  // Deterministically start the film before the first installation.
+  await page.addInitScript(() => {
+    const workers = navigator.serviceWorker;
+    const register = workers.register.bind(workers);
+    workers.register = async (...args) => {
+      await new Promise<void>((resolve) =>
+        window.addEventListener("install-guide", () => resolve(), {
+          once: true,
+        }),
+      );
+      return register(...args);
+    };
+  });
+  await page.goto("./");
+  await page.getByTitle("Hjälp", { exact: true }).click();
+  await page.locator(".cover button").click();
+  const video = page.locator("video");
+  const time = () => video.evaluate((v) => (v as HTMLVideoElement).currentTime);
+  await expect.poll(time).toBeGreaterThan(0.5);
+  await page.evaluate(async () => {
+    const workers = navigator.serviceWorker;
+    const controlled = new Promise<void>((resolve) =>
+      workers.addEventListener("controllerchange", () => resolve(), {
+        once: true,
+      }),
+    );
+    window.dispatchEvent(new Event("install-guide"));
+    await controlled;
+  });
+  await context.setOffline(true);
+  await expect.poll(time).toBeGreaterThan(1);
+  await page.locator(".chapters button").last().click();
+  await expect.poll(time).toBeGreaterThan(253.1);
+  await page.locator(".chapters button").first().click();
+  await expect.poll(time).toBeLessThan(5);
+  await expect(video).toHaveJSProperty("paused", false);
+});
