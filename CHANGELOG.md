@@ -24,3 +24,8 @@
 - Lokal PDF i liggande A4, granskning av massändringar, jämförelse mellan två Excel-filer eller mot den öppna planen.
 - Förklaring och återställning av statusdatum, navigering med tangentbord i dialoger och separat svenskt språkpaket.
 - Fler prov av automatisk omplanering, felfall, Edge, WebKit och emulerade pekskärmar.
+
+## 0.2.1
+
+- Interaktiv svensk videoguide i Hjälp. Nio kapitel, valfri textning, justerbar hastighet, 46 klickbara steg och en övningsfråga per kapitel.
+- Uppspelning och kapitelhopp offline. Den korta hjälpen i text finns kvar under spelaren.

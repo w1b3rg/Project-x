@@ -344,3 +344,25 @@ test("celladresser vid ogiltiga värden, länkar, formler och datum utanför pla
     );
   }
 });
+
+import { chapters, guide, duration } from "../src/locales/guide.sv";
+test("Alla kapitel har en fråga och varje steg börjar vid rätt undertext", () => {
+  const vtt = readFileSync("public/guide-sv.vtt", "utf8");
+  const starts = Array.from(
+    vtt.matchAll(/^00:(\d\d):(\d\d\.\d{3}) -->/gm),
+    (match) => 60 * Number(match[1]) + Number(match[2]),
+  );
+  expect(guide.questions).toHaveLength(chapters.length);
+  let last = -1;
+  for (const [i, chapter] of chapters.entries()) {
+    const q = guide.questions[i];
+    expect(q.options[q.correct]).toBeTruthy();
+    expect(chapter.steps[0].at).toBe(chapter.at);
+    for (const step of chapter.steps) {
+      expect(step.at).toBeGreaterThan(last);
+      expect(step.at).toBeLessThan(duration);
+      expect(starts.some((t) => Math.abs(t - step.at) < 0.002)).toBe(true);
+      last = step.at;
+    }
+  }
+});

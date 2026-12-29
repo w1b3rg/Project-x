@@ -48,3 +48,10 @@ Kryss betyder genomförd utvecklingsetapp. Testomfattning och öppna kontroller 
 - [x] Cellreferenser vid validering och svensk textkatalog.
 - [x] Kontroll mot två oberoende XLSX-läsare, OS-filval i Edge, emulerade pekskärmar och fyra webbläsarmotorer eller produkter.
 - [ ] Fysiska enheter, Apple Safari och direkt kontroll i Microsoft Excel när dessa finns tillgängliga.
+
+## Uppföljning 0.2.1
+
+- [x] Spela in ett fiktivt arbetsflöde, skapa svensk berättarröst och synkroniserad text.
+- [x] Lägg in kapitel, steg, hastighet och frivilliga frågor i Hjälp. Behåll texthjälpen.
+- [x] Lägg till stöd för att söka i den lokala videofilen utan nätverk.
+- [x] Prova båda skärmstorlekarna i Chromium, Edge, Firefox och WebKit samt granska layouten vid 390, 768, 1024 och 1440 px.

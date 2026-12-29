@@ -7,7 +7,7 @@
     "test": "vitest run tests/unit.test.ts",
     "lint": "eslint src",
     "dev": "vite",
-    "e2e": "playwright test tests/browser.spec.ts"
+    "e2e": "playwright test tests/browser.spec.ts tests/guide.spec.ts"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",

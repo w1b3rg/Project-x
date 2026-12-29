@@ -50,7 +50,7 @@ export function Modal({
           if (e.key !== "Tab") return;
           const nodes = Array.from(
             e.currentTarget.querySelectorAll<HTMLElement>(
-              "button:enabled,input:enabled,textarea:enabled,select:enabled,summary",
+              "button:enabled,input:enabled,textarea:enabled,select:enabled,video[controls],summary",
             ),
           ).filter((el) => el.getClientRects().length);
           const first = nodes[0],

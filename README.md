@@ -4,6 +4,16 @@
 
 Svensk projektplanering med lokal Excel-fil. Appen öppnas utan projekt. Inga konton, externa tjänster eller databas behövs. Använd en separat fil per projekt. Stänger du sidan utan att exportera försvinner arbetet.
 
+## Se videon i Hjälp
+
+Öppna **Hjälp → Spela guiden** från startsidan eller ett öppet projekt. På knappt fem minuter får du följa planeringen av en monteringscell från första fas till återöppnad Excel-fil. Filmen har svensk syntetisk berättarröst. Slå på **Svensk textning** med textningsknappen under filmen.
+
+- Hoppa mellan nio kapitel eller välj en mening under **Steg för steg** för att spela upp just det momentet.
+- Välj **Testa dig själv** för att pausa och få en fråga om kapitlet. Du får en förklaring direkt och kan välja **Fortsätt filmen**.
+- Under **Snabbguide i text** finns en kort sammanfattning. Guiden ändrar inget i projektet. Frågesvar och uppspelningsläge försvinner när du stänger hjälpen.
+
+Filmen är cirka 9 MB. Låt appen laddas klart online första gången så att även filmen blir tillgänglig offline.
+
 ## Kom igång
 
 1. Välj **Skapa nytt projekt**. Ange namn, datum, arbetsvecka och faser. Lägg svenska helgdagar och semester i kalendern. Undantag gäller inklusive slutdatum, sista matchande rad vinner.

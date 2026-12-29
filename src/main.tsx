@@ -1,3 +1,5 @@
+import { Guide } from "./Guide";
+import { guide } from "./locales/guide.sv";
 import { ui, term } from "./locales";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -782,16 +784,20 @@ function App() {
       )}
       {help && (
         <Modal title={ui.hjälpOchInstruktioner} close={() => H(false)}>
-          <article>
-            <h3>{ui.text1SkapaOchPlanera}</h3>
-            <p>{ui.angeNamnArbetsveckaOchFaserUtanEgna}</p>
-            <h3>{ui.text2ArbetaIGantt}</h3>
-            <p>{ui.dubbelklickaITidslinjenFörAttSkapaKlicka}</p>
-            <p>{ui.hjälpBeroenden}</p>
-            <h3>{ui.text3FöljUpp}</h3>
-            <p>{ui.sparaBasplanIÖversiktAngeStatusdatumOch}</p>
-            <h3>{ui.text4SparaLokalt}</h3>
-            <p>{ui.jämförProjektfilerIImportOchExportPDF}</p>
+          <article className="guideBody">
+            <Guide />
+            <details className="quickHelp">
+              <summary>{guide.quick}</summary>
+              <h3>{ui.text1SkapaOchPlanera}</h3>
+              <p>{ui.angeNamnArbetsveckaOchFaserUtanEgna}</p>
+              <h3>{ui.text2ArbetaIGantt}</h3>
+              <p>{ui.dubbelklickaITidslinjenFörAttSkapaKlicka}</p>
+              <p>{ui.hjälpBeroenden}</p>
+              <h3>{ui.text3FöljUpp}</h3>
+              <p>{ui.sparaBasplanIÖversiktAngeStatusdatumOch}</p>
+              <h3>{ui.text4SparaLokalt}</h3>
+              <p>{ui.jämförProjektfilerIImportOchExportPDF}</p>
+            </details>
           </article>
         </Modal>
       )}

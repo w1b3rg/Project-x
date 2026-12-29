@@ -34,3 +34,11 @@ Använd den genererade mallen. Behåll blad och rubriker. ID är unik text, äve
 | Kalender | Datumintervall och Typ Ledig, Semester, Helgdag eller Arbetsdag |
 | Basplan | Ursprungliga datum per stabilt ID inklusive borttagna objekt |
 | Inställningar | Arbetsdagar som siffror 1–7 från måndag, Arbetstimmar per dag, Fasbyte (Samma dag eller Nästa arbetsdag) |
+
+## Videoguide
+
+`Guide.tsx` innehåller en lokal HTML-videospelare utan åtkomst till projektmodellen. `src/locales/guide.sv.ts` innehåller kapitel, tidsatta steg och frågor. Aktuell uppspelningstid styr markeringen. Frågorna pausar filmen och komponenten stoppar den vid avmontering. Textstegen fungerar även utan stöd för videokodeken.
+
+`public/guide-sv.mp4` (H.264/AAC) visar Project X med ett fiktivt exempel. Berättarrösten skapades lokalt med Piper och den [svenska NST-modellen](https://huggingface.co/rhasspy/piper-voices/blob/main/sv/sv_SE/nst/medium/MODEL_CARD). WebVTT-filen innehåller svensk textning. Vid ändring av filmen behöver även undertexter, stegtider och längd uppdateras.
+
+Service workern hämtar den färdiga filmen och textningen med övriga statiska resurser vid installation. För en begäran om ett byteintervall i den cachelagrade filmen returnerar den 206 och motsvarande del av filen, eller 416 om intervallet ligger utanför filen. Det gör att webbläsaren kan söka i filmen utan nätverk.

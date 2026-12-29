@@ -1,0 +1,316 @@
+.shade section:has(.guideBody) {
+  width: min(1160px, 96%);
+}
+.guideBody {
+  padding: 18px 22px 4px;
+  overscroll-behavior: contain;
+}
+.tutorial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 315px;
+  gap: 14px 20px;
+}
+.lesson {
+  min-width: 0;
+}
+.screen {
+  background: #102445;
+  border-radius: 12px;
+  overflow: hidden;
+  color: white;
+  position: relative;
+}
+.screen video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5/3;
+  max-height: 68dvh;
+  background: #061531;
+}
+.screen video[hidden] {
+  display: none;
+}
+.cover {
+  background:
+    radial-gradient(ellipse at 86% 30%, #204c8c, transparent 58%),
+    linear-gradient(135deg, #102b52, #0a1e3a);
+  display: flex;
+  align-items: center;
+  aspect-ratio: 5/3;
+  min-height: 290px;
+  position: relative;
+  padding-left: 6%;
+  isolation: isolate;
+}
+.cover div {
+  width: 54%;
+}
+.cover > svg {
+  position: absolute;
+  right: 1%;
+  width: 43%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: -1;
+}
+.cover small,
+.practice small {
+  color: #77e4d6;
+  font-size: 12px;
+  letter-spacing: 1.55px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.cover h3 {
+  font-size: clamp(28px, 3.8vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.043em;
+  margin: 15px 0;
+}
+.cover p,
+.practice p {
+  color: #d2e3fa;
+  font-size: 16px;
+  line-height: 1.55;
+  margin-bottom: 24px;
+}
+.cover button {
+  padding: 13px 20px;
+  color: #0f2a50;
+  border: 0;
+  background: #fff;
+  gap: 12px;
+}
+.cover button:hover {
+  background: #ccf7f0;
+}
+.lessonTools,
+.chapters h3,
+.practice div,
+.steps button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.lessonTools {
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.lessonTools button:first-child {
+  margin-right: auto;
+}
+.lessonTools button,
+.lessonTools select {
+  height: 38px;
+}
+.lessonTools small {
+  margin-left: auto;
+}
+.chapters {
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.chapters h3 {
+  font-size: 16px;
+  margin: 6px 9px 10px;
+}
+.chapters h3 svg {
+  color: var(--blue);
+  width: 20px;
+}
+.chapters button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  flex: 1;
+  align-items: center;
+  text-align: left;
+  white-space: normal;
+  border: none;
+  font-size: 13px;
+  padding: 7px;
+  line-height: 1.3;
+}
+.chapters button span {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--muted);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.chapters button.active span {
+  color: white;
+  background: #1e62de;
+}
+.chapters button span svg {
+  width: 12px;
+}
+.tutorial time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.steps {
+  grid-column: 1/-1;
+}
+.guideBody summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 12px 2px;
+  border-top: 1px solid var(--rule);
+  list-style: revert;
+}
+.guideBody summary svg {
+  display: inline;
+  vertical-align: middle;
+  width: 17px;
+  margin: 0 6px;
+}
+.steps p {
+  margin: 0 0 8px;
+}
+.steps button {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  border: 0;
+  font-weight: 400;
+  justify-content: start;
+  padding: 9px 12px;
+}
+.steps button time {
+  min-width: 38px;
+}
+.steps button svg {
+  margin-left: auto;
+}
+.practice,
+.lessonError {
+  min-height: 270px;
+  aspect-ratio: 5/3;
+  padding: 6%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+.practice h3 {
+  font-size: clamp(17px, 2vw, 24px);
+  margin-bottom: 20px;
+}
+.practice p {
+  min-height: 48px;
+  margin: 16px 0;
+}
+.practice div {
+  flex-wrap: wrap;
+}
+.practice div button,
+.lessonError button {
+  background: #fff;
+  color: #102445;
+  text-align: left;
+  white-space: normal;
+}
+.practice button[aria-pressed="true"] {
+  background: #98eee2;
+  border-color: #98eee2;
+}
+.practice .primary {
+  border: 0;
+}
+@media (max-width: 980px) {
+  .tutorial {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .chapters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chapters h3 {
+    grid-column: 1/-1;
+  }
+  .cover {
+    aspect-ratio: auto;
+    padding-block: 6%;
+  }
+  .practice {
+    aspect-ratio: auto;
+  }
+  .lessonTools {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 620px) {
+  .guideBody {
+    padding: 10px 10px 2px;
+  }
+  .chapters {
+    grid-template-columns: 1fr;
+    padding: 5px;
+  }
+  .cover {
+    min-height: 230px;
+  }
+  .cover div {
+    width: 93%;
+  }
+  .cover h3 {
+    max-width: 57%;
+    font-size: 26px;
+    margin: 9px 0;
+  }
+  .cover p {
+    font-size: 13px;
+    margin: 10px 0 15px;
+    max-width: 62%;
+  }
+  .cover button {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+  .cover small,
+  .practice small {
+    font-size: 10px;
+  }
+  .lessonTools {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .lessonTools small {
+    width: 100%;
+    display: block;
+    text-align: left;
+    margin-top: 3px;
+  }
+  .lessonTools button,
+  .lessonTools select {
+    padding-inline: 7px;
+  }
+  .practice p {
+    font-size: 14px;
+    margin: 10px 0;
+  }
+  .practice div button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .guideBody .lesson video {
+    max-height: calc(94dvh - 70px);
+  }
+  .guideBody {
+    padding-top: 4px;
+  }
+}
+.lessonTools button[aria-pressed="true"] {
+  background: #1857ca;
+  color: white;
+}

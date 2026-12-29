@@ -1,0 +1,244 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.441
+Vi ska planera en ny monteringscell i Project X.
+
+00:00:03.441 --> 00:00:06.500
+Vi börjar med att välja Skapa nytt projekt.
+
+00:00:06.500 --> 00:00:09.688
+Ge projektet ett namn. Här börjar vi den fjärde
+
+00:00:09.688 --> 00:00:12.167
+januari och vill vara klara den tjugonde.
+
+00:00:12.167 --> 00:00:15.333
+Önskat slut är vårt mål. Om arbetet tar längre
+
+00:00:15.333 --> 00:00:18.500
+tid ligger målet kvar, så att vi ser förseningen.
+
+00:00:18.500 --> 00:00:22.417
+Välj arbetsdagar i kalendern. Lägg till undantag
+
+00:00:22.417 --> 00:00:26.333
+för helgdagar, semester eller en extra arbetsdag.
+
+00:00:26.333 --> 00:00:29.756
+Klicka på Ny fas. Den första fasen heter
+
+00:00:29.756 --> 00:00:32.750
+Förberedelser och får sitt startdatum från projektet.
+
+00:00:32.750 --> 00:00:35.506
+Vi räknar med fyra arbetsdagar.
+
+00:00:35.506 --> 00:00:39.917
+Ange längden här medan fasen fortfarande saknar aktiviteter.
+
+00:00:39.917 --> 00:00:42.167
+Lägg till fasen Montering.
+
+00:00:42.167 --> 00:00:46.667
+Den börjar automatiskt samma dag som förberedelserna slutar.
+
+00:00:46.667 --> 00:00:50.667
+Vill du hålla isär faserna? Välj Nästa arbetsdag.
+
+00:00:50.667 --> 00:00:54.167
+Nu flyttas monteringen från torsdag till fredag.
+
+00:00:54.167 --> 00:00:58.583
+Kontrollera datumen i summeringen och välj Skapa projekt.
+
+00:00:58.583 --> 00:01:03.472
+I Gantt-schemat finns tabellen till vänster och tidslinjen till höger.
+
+00:01:03.472 --> 00:01:05.917
+Tryck på plustecknet vid Förberedelser.
+
+00:01:05.917 --> 00:01:09.712
+Skriv Ta fram ritning och ange fyra arbetsdagar.
+
+00:01:09.712 --> 00:01:12.083
+Låt startdatumet stå på automatiskt.
+
+00:01:12.083 --> 00:01:17.000
+Tryck på Tillämpa. Nu styr aktivitetens datum fasens längd.
+
+00:01:17.000 --> 00:01:19.839
+Lägg till en aktivitet i samma fas.
+
+00:01:19.839 --> 00:01:23.083
+Vi avsätter tre dagar för att beställa material.
+
+00:01:23.083 --> 00:01:26.090
+Vi behöver ritningen innan vi kan beställa.
+
+00:01:26.090 --> 00:01:28.667
+Gå till Föregångare och välj Beroende.
+
+00:01:28.667 --> 00:01:32.651
+Välj Ta fram ritning. Med länken FS börjar beställningen
+
+00:01:32.651 --> 00:01:35.750
+nästa arbetsdag efter att ritningen är klar.
+
+00:01:35.750 --> 00:01:39.464
+Behövs extra väntetid kan du ange en förskjutning
+
+00:01:39.464 --> 00:01:42.250
+i arbetsdagar. Här behåller vi noll.
+
+00:01:42.250 --> 00:01:48.083
+Granska hur slutdatumet påverkas. Bekräfta ändringen för att uppdatera planen.
+
+00:01:48.083 --> 00:01:51.922
+Pilen visar sambandet. Nu lägger vi in fyra dagars
+
+00:01:51.922 --> 00:01:55.333
+arbete för att montera fixturen i nästa fas.
+
+00:01:55.333 --> 00:01:59.083
+Skapa en ny aktivitet för godkänd provkörning.
+
+00:01:59.083 --> 00:02:02.833
+Markera Milstolpe och välj monteringen som föregångare.
+
+00:02:02.833 --> 00:02:04.929
+Diamanten visar en milstolpe.
+
+00:02:04.929 --> 00:02:10.167
+Den markerar ett datum och tar inga arbetsdagar i anspråk.
+
+00:02:10.167 --> 00:02:12.938
+Välj Dag för att se enskilda dagar.
+
+00:02:12.938 --> 00:02:16.500
+Med knappen Visa hela projektet får du tillbaka överblicken.
+
+00:02:16.500 --> 00:02:19.846
+Öppna Stapeltext. Du väljer uppgifter för
+
+00:02:19.846 --> 00:02:23.750
+projekt, faser och aktiviteter var för sig.
+
+00:02:23.750 --> 00:02:29.333
+Vi lägger till startdatum och slutdatum för aktiviteterna. Välj Visa i Gantt.
+
+00:02:29.333 --> 00:02:32.380
+Tryck på texten intill en stapel för att läsa
+
+00:02:32.380 --> 00:02:34.750
+hela innehållet, även på en liten skärm.
+
+00:02:34.750 --> 00:02:40.000
+Öppna Resurser och välj Hantera resurser. Lägg till en ny resurs.
+
+00:02:40.000 --> 00:02:45.167
+Här har montören Kim sex timmar tillgängliga per dag. Spara med Tillämpa.
+
+00:02:45.167 --> 00:02:50.083
+Gå tillbaka till schemat och öppna monteringen genom att trycka på stapeln.
+
+00:02:50.083 --> 00:02:54.750
+Ange trettiotvå planerade timmar och kryssa för Kim under Resurser.
+
+00:02:54.750 --> 00:03:00.100
+I resursvyn ser du åtta timmar per dag. Rött visar att det
+
+00:03:00.100 --> 00:03:03.667
+överstiger Kims sex timmar. Planen flyttas inte automatiskt.
+
+00:03:03.667 --> 00:03:06.549
+Under Översikt kan du skapa en basplan.
+
+00:03:06.549 --> 00:03:10.667
+Då sparar du datumen som du senare vill jämföra med.
+
+00:03:10.667 --> 00:03:13.926
+Tillbaka i schemat ser du basplanen under staplarna.
+
+00:03:13.926 --> 00:03:18.000
+Slå på Kritisk linje för att se arbeten utan tidsmarginal.
+
+00:03:18.000 --> 00:03:23.500
+Ritningen kräver en extra dag. Dra stapelns högra kant för att ändra längden.
+
+00:03:23.500 --> 00:03:27.310
+Kontrollera vilka aktiviteter som flyttas innan du bekräftar.
+
+00:03:27.310 --> 00:03:30.167
+Jämför de nya datumen med basplanen.
+
+00:03:30.167 --> 00:03:35.167
+Med Ångra kan du ta tillbaka hela ändringen. Gör om återställer den.
+
+00:03:35.167 --> 00:03:38.576
+Öppna ritningen och ange hundra procent.
+
+00:03:38.576 --> 00:03:41.417
+Status ändras automatiskt till Slutförd.
+
+00:03:41.417 --> 00:03:47.750
+I Uppföljning väljer du statusdatum. Det är dagen du vill bedöma planen mot.
+
+00:03:47.750 --> 00:03:51.574
+Ofärdigt arbete som borde ha varit klart visas som försenat.
+
+00:03:51.574 --> 00:03:54.250
+Tryck på antalet för att öppna listan.
+
+00:03:54.250 --> 00:03:57.089
+Välj Alla i snabbfiltret. Med Massredigera kan
+
+00:03:57.089 --> 00:04:00.333
+du sedan ändra flera aktiviteter på en gång.
+
+00:04:00.333 --> 00:04:03.667
+Markera aktiviteterna och det fält du vill ändra.
+
+00:04:03.667 --> 00:04:06.583
+Här ger vi två arbeten hög prioritet.
+
+00:04:06.583 --> 00:04:09.298
+Granska ändringarna innan du tillämpar dem.
+
+00:04:09.298 --> 00:04:12.917
+Använd förstoringsglaset för att söka i hela projektet.
+
+00:04:12.917 --> 00:04:15.760
+Öppna Import och export. Projektet finns bara
+
+00:04:15.760 --> 00:04:19.417
+i minnet tills du sparar det i en Excel-fil.
+
+00:04:19.417 --> 00:04:22.263
+Välj Exportera Excel. Kontrollera att filen
+
+00:04:22.263 --> 00:04:25.583
+finns på enheten innan du stänger appen.
+
+00:04:25.583 --> 00:04:28.880
+Spara ny version ger dig en separat kopia.
+
+00:04:28.880 --> 00:04:33.000
+Med Jämför projektfiler kan du granska skillnader mellan två versioner.
+
+00:04:33.000 --> 00:04:37.594
+Vill du dela en läsbar rapport? Välj Exportera PDF.
+
+00:04:37.594 --> 00:04:41.167
+Hela planen följer med, även filtrerade aktiviteter.
+
+00:04:41.167 --> 00:04:44.500
+Nästa gång väljer du Öppna Excel-fil på startsidan.
+
+00:04:44.500 --> 00:04:47.000
+Du kan också släppa filen här.
+
+00:04:47.000 --> 00:04:49.538
+Kontrollera sammanfattningen och tryck på Importera.
+
+00:04:49.538 --> 00:04:52.500
+Nu kan du fortsätta där du slutade.
