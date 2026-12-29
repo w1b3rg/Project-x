@@ -1,5 +1,7 @@
 # Project X
 
+[Öppna Project X på GitHub Pages](https://w1b3rg.github.io/Project-x/)
+
 Svensk projektplanering med lokal Excel-fil. Appen öppnas utan projekt. Inga konton, externa tjänster eller databas behövs. Använd en separat fil per projekt. Stänger du sidan utan att exportera försvinner arbetet.
 
 ## Kom igång
@@ -12,6 +14,24 @@ Svensk projektplanering med lokal Excel-fil. Appen öppnas utan projekt. Inga ko
 6. Välj **Öppna Excel-fil** eller släpp filen på sidan, granska sammanfattningen och bekräfta importen. Använd endast betrodda filer.
 
 Ctrl eller Cmd + Z ångrar, Skift + samma kombination gör om. Ctrl + Y fungerar också. Enter avslutar cellredigering. Escape avbryter. Ctrl eller Cmd + S initierar export från arbetsytan eller erbjuder skrivning till en tidigare vald fil.
+
+## Planera med automatiska datum
+
+- Gå till **Faser** i guiden eller i Gantt. Utan egna faser får projektet automatiskt Fas 1. Den följer projektstarten. Om datumet är ledigt används första arbetsdagen. Lägg själv in helgdagar som ska vara lediga.
+- Ange slutdatum eller längd i arbetsdagar på en tom fas. Den preliminära längden följer med vid omplanering. När fasen har aktiviteter styr deras datum. Tas alla aktiviteter bort återgår fasen till sin preliminära längd. En fas helt utan innehåll förbrukar ingen tid.
+- **Samma dag** är standard i nya projekt. Om Fas 1 slutar på fredag börjar Fas 2 samma fredag. Båda faserna kan då ha arbete den dagen. Välj **Nästa arbetsdag** för att hålla dem på separata arbetsdagar. Äldre filer behåller den regeln. En explicit FS-länk mellan aktiviteter går alltid till nästa arbetsdag före eventuell förskjutning.
+- Använd plustecknet på fasraden för att lägga en aktivitet i rätt fas. Fältet **Startdatum** följer planen tills du själv väljer ett datum. Ett manuellt datum sätter en tidigaste gräns. Välj **Återställ automatiskt** för att släppa den. Väntetid, arbetskalender, övriga startgränser och beroenden gäller fortfarande. Mål, basplan och faktiska datum ligger kvar.
+- **Statusdatum** är jämförelsedagen i uppföljningen. Om en ofärdig aktivitet skulle ha slutat den 10:e räknas den som försenad från den 11:e. Välj **Följ dagens datum** för att ta bort en egen jämförelsedag. Registrerad färdiggrad visar det senaste värdet, även om du väljer ett tidigare datum.
+
+## Staplar, rapporter och större ändringar
+
+**Stapeltext** eller ett tryck på projektstapeln öppnar val för projekt, faser och aktiviteter. Välj exempelvis startdatum, slutdatum, beskrivning, ansvarig och resurser. Tomma fält utelämnas. Tryck på texten för att läsa den i sin helhet. Valen gäller under sessionen.
+
+**Massredigera** utgår från synliga aktiviteter. Markera rader och fält, granska förslaget och tillämpa. Ett markerat tomt text- eller datumfält rensar värdet. Resursvalet ersätter hela tilldelningen. Ångra återställer hela ändringen.
+
+**PDF** ger en lokal rapport i liggande A4 för hela projektet, inklusive dolda aktiviteter. Namn, datum och färdiggrad finns alltid med. Övriga valda uppgifter visas i mån av plats. Lång text förkortas. PDF kan inte återöppnas som projekt. Spara alltid XLSX för fortsatt arbete.
+
+**Jämför projektfiler** finns på startsidan och under **Import och export**. Välj två lokala filer, eller utgå från det öppna projektet. Välj blad och öppna en skillnad för att se fält före och efter ändringen. Filerna och det aktiva projektet lämnas orörda.
 
 ## Installation och drift
 

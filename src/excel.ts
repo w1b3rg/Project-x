@@ -1,24 +1,25 @@
+import { ui } from "./locales";
 import Excel from "exceljs";
 import { Unzip, UnzipInflate } from "fflate";
 import { schema, dates, choices, exceptions, type Plan } from "./model";
-import { schedule } from "./schedule";
+import { schedule, type Location } from "./schedule";
 const keys = Object.keys(schema) as (keyof Plan)[];
 function check(data: ArrayBuffer) {
   let size = 0,
     count = 0;
   const zip = new Unzip((file) => {
     if (++count > 300 || /vbaProject|\.bin$|\.\.\//i.test(file.name))
-      throw Error("Otillåtet innehåll i XLSX");
+      throw Error(ui.otillåtetInnehållIXLSX);
     file.ondata = (err, bytes) => {
-      if (err) throw Error("Skadat arkiv");
-      if ((size += bytes.length) > 32000000) throw Error("Över 32 MB uppackat");
+      if (err) throw Error(ui.skadatArkiv);
+      if ((size += bytes.length) > 32000000) throw Error(ui.över32MBUppackat);
     };
     file.start();
   });
   zip.register(UnzipInflate);
   const bytes = new Uint8Array(data);
   if (bytes.length > 8000000 || bytes[0] !== 80 || bytes[1] !== 75)
-    throw Error("Välj XLSX upp till 8 MB");
+    throw Error(ui.väljXLSXUppTill8MB);
   for (let i = 0; i < bytes.length; i += 4096)
     zip.push(bytes.subarray(i, i + 4096), i + 4096 >= bytes.length);
 }
@@ -29,39 +30,74 @@ export async function read(data: ArrayBuffer) {
   const p = {} as Plan;
   for (const name of ["Instruktioner", "Milstolpar", ...keys])
     if (!book.getWorksheet(name))
-      throw Error("Återställ bladet " + name + " från mallen");
+      throw Error(ui.återställBladet + name + ui.frånMallen);
+  // Retain original cell addresses even after sorting phases or skipping blank rows.
+  const source = new WeakMap<object, number>();
+  const cell: Location = (sheet, i, key, message) => {
+    const ws = book.getWorksheet(sheet)!;
+    const headers = ws.getRow(1).values as string[];
+    const column = Math.max(1, headers.indexOf(key));
+    const row = source.get(p[sheet]?.[i] as object) ?? i + 2;
+    return Error(
+      sheet +
+        " · " +
+        ws.getCell(row, column).address +
+        " (" +
+        key +
+        ") · " +
+        message,
+    );
+  };
+  let legacy = false;
   for (const k of keys) {
     const ws = book.getWorksheet(k)!;
     if (ws.rowCount > 12001 || ws.columnCount > 60)
-      throw Error(k + ": högst 12000 rader och 60 kolumner");
+      throw Error(k + ui.högst12000RaderOch60Kolumner);
     const headers = ws.getRow(1).values as string[];
-    const cols = Object.entries(schema[k]).map(([key, v]) => {
-      const col = headers.indexOf(key);
-      if (col < 1 || headers.lastIndexOf(key) !== col)
-        throw Error(k + " rad 1: återställ rubrik " + key);
-      return { key, v, col };
-    });
+    const cols = Object.entries(schema[k])
+      .filter(([key]) => !(legacy && ["Fasbyte", "Plandagar"].includes(key)))
+      .map(([key, v], idx) => {
+        const col = headers.indexOf(key);
+        if (col < 1 || headers.lastIndexOf(key) !== col)
+          throw Error(
+            k +
+              " · " +
+              ws.getCell(1, col < 1 ? idx + 1 : headers.lastIndexOf(key))
+                .address +
+              " · " +
+              (col < 1 ? ui.återställRubrik : ui.taBortDubbelRubrik) +
+              key,
+          );
+        return { key, v, col };
+      });
     const rows: any[] = [];
     ws.eachRow((row, i) => {
       if (i === 1) return;
       const obj: Record<string, unknown> = {};
+      source.set(obj, i);
+      if (legacy && k === "Faser") obj.Plandagar = 0;
+      if (legacy && k === "Inställningar") obj.Fasbyte = "Nästa arbetsdag";
       for (const { key, v, col } of cols) {
         const cell = row.getCell(col),
           raw = cell.value;
         const fail = () => {
           throw Error(
             k +
-              " rad " +
-              i +
-              ", " +
+              " · " +
+              cell.address +
+              " (" +
               key +
-              ": ange ett fast " +
-              (typeof v === "number" ? "tal" : "värde"),
+              ui.angeEttFast +
+              (typeof v === "number" ? ui.tal : ui.värde),
           );
         };
         if (raw instanceof Date && dates.includes(key))
           obj[key] = raw.toISOString().slice(0, 10);
-        else if (raw !== null && typeof raw === "object") fail();
+        else if (
+          (raw !== null && typeof raw === "object") ||
+          typeof raw === "boolean"
+        )
+          fail();
         else if (typeof v === "number") {
           if (
             raw === null ||
@@ -75,9 +111,15 @@ export async function read(data: ArrayBuffer) {
       rows.push(obj);
     });
     Object.assign(p, { [k]: rows });
+    if (k === "Projekt" && rows.length === 1) {
+      legacy = rows[0].Format === "1";
+      if (legacy) rows[0].Format = "2";
+      else if (rows[0].Format !== "2")
+        throw cell(k, 0, "Format", ui.användFormat1Eller2);
+    }
   }
   p.Faser.sort((a, b) => a.Ordning - b.Ordning);
-  schedule(p);
+  schedule(p, cell);
   return p;
 }
 export async function write(p: Plan) {
@@ -162,19 +204,32 @@ export async function write(p: Plan) {
   }
   sheet(
     "Instruktioner",
-    ["Project X · Format 1"],
+    ["Project X · Format 2"],
     [
-      "Blå rubrik = indata. Grå = översikt, räknas om.",
-      "Behåll ID som text och alla rubriker.",
-      "Fas, Från och Till anges med ID.",
-      "Dagar 0 = milstolpe. Start är ett önskemål.",
-      "Arbetsdagar 1–7 från måndag. Senaste undantag gäller.",
-      "Ändra inte Basplan. Använd inga formler.",
-    ].map((x) => ({ "Project X · Format 1": x })),
+      ui.blåRubrikIndataGråÖversiktRäknasOm,
+      ui.behållIDSomTextOchAllaRubriker,
+      ui.fasFrånOchTillAngesMedID,
+      ui.dagar0MilstolpeStartÄrEttÖnskemål,
+      ui.arbetsdagar17FrånMåndagSenasteUndantag,
+      ui.fasbyteSammaDagEllerNästaArbetsdag,
+      ui.plandagarAnvändsBaraNärFasenSaknarAktiviteter,
+      ui.ändraInteBasplanAnvändIngaFormler,
+    ].map((x) => ({ "Project X · Format 2": x })),
   );
   for (const k of keys) {
     const cols = Object.keys(schema[k]);
-    if (k === "Aktiviteter")
+    if (k === "Faser")
+      sheet(
+        k,
+        [...cols, "BeräknadStart", "BeräknatSlut"],
+        p.Faser.map((f, i) => ({
+          ...f,
+          BeräknadStart: s.phases[i].start,
+          BeräknatSlut: s.phases[i].end,
+        })),
+        2,
+      );
+    else if (k === "Aktiviteter")
       sheet(
         k,
         [...cols, "BeräknadStart", "BeräknatSlut"],
@@ -201,6 +256,6 @@ export async function write(p: Plan) {
     for (const [i, row] of p[k].entries())
       for (const [key, v] of Object.entries(row))
         if ((copy[k][i] as any)?.[key] !== v)
-          throw Error("Återläsning misslyckades: " + k + " " + key);
+          throw Error(ui.återläsningMisslyckades + k + " " + key);
   return bytes;
 }

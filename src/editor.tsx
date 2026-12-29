@@ -1,4 +1,5 @@
-import { useState, type ReactNode, useEffect } from "react";
+import { ui, term } from "./locales";
+import { useState, useRef, type ReactNode, useEffect } from "react";
 import { X, Plus, Trash2, ArrowUp, ArrowDown, Copy } from "lucide-react";
 import {
   type Plan,
@@ -28,12 +29,48 @@ export function Modal({
   children: ReactNode;
   side?: boolean;
 }) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    panel.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement)
+        previous.focus({ preventScroll: true });
+    };
+  }, []);
   return (
     <div className={"shade " + (side ? "side" : "")}>
-      <section role="dialog" aria-label={title}>
+      <section
+        ref={panel}
+        tabIndex={-1}
+        aria-modal="true"
+        role="dialog"
+        aria-label={title}
+        onKeyDown={(e) => {
+          if (e.key !== "Tab") return;
+          const nodes = Array.from(
+            e.currentTarget.querySelectorAll<HTMLElement>(
+              "button:enabled,input:enabled,textarea:enabled,select:enabled,summary",
+            ),
+          ).filter((el) => el.getClientRects().length);
+          const first = nodes[0],
+            last = nodes[nodes.length - 1];
+          if (
+            e.shiftKey &&
+            (e.target === first || e.target === panel.current)
+          ) {
+            e.preventDefault();
+            last?.focus();
+          }
+          if (!e.shiftKey && e.target === last) {
+            e.preventDefault();
+            first?.focus();
+          }
+        }}
+      >
         <header>
           <h2>{title}</h2>
-          <button title="Stäng" onClick={close}>
+          <button title={ui.stäng} onClick={close}>
             <X />
           </button>
         </header>
@@ -43,20 +80,22 @@ export function Modal({
   );
 }
 const names: Record<string, string> = {
-  Start: "Önskad start",
-  Dagar: "Arbetsdagar (0 = milstolpe)",
-  Tidigast: "Tidigaste start",
-  Väntetid: "Väntetid (arbetsdagar)",
-  Kapacitet: "Timmar per dag",
-  Tillgänglighet: "Tillgänglighet (%)",
-  Arbetstimmar: "Timmar per arbetsdag",
-  FaktiskStart: "Faktisk start",
-  FaktisktSlut: "Faktiskt slut",
-  Timmar: "Planerade timmar",
-  Faktisktimmar: "Faktiska timmar",
-  Måldatum: "Önskat slut",
-  Blockeringsorsak: "Blockerad · ange orsak",
-  Förskjutning: "Förskjutning (dagar)",
+  Start: ui.önskadStart,
+  Plandagar: ui.planeradLängdArbetsdagar,
+  Fasbyte: ui.startFörNästaFas,
+  Dagar: ui.arbetsdagar0Milstolpe,
+  Tidigast: ui.tidigasteStart,
+  Väntetid: ui.väntetidArbetsdagar,
+  Kapacitet: ui.timmarPerDag,
+  Tillgänglighet: ui.tillgänglighet,
+  Arbetstimmar: ui.timmarPerArbetsdag,
+  FaktiskStart: ui.faktiskStart,
+  FaktisktSlut: ui.faktisktSlut,
+  Timmar: ui.planeradeTimmar,
+  Faktisktimmar: ui.faktiskaTimmar,
+  Måldatum: ui.önskatSlut,
+  Blockeringsorsak: ui.blockeradAngeOrsak,
+  Förskjutning: ui.förskjutningDagar,
 };
 export function Fields({
   obj,
@@ -82,17 +121,21 @@ export function Fields({
           const attrs = {
             value: obj[k],
             onChange: (e: any) => {
+              if (k === "Datum" && obj.Slutdatum === obj.Datum)
+                obj.Slutdatum = e.target.value;
               obj[k] = num ? Number(e.target.value) : e.target.value;
               refresh();
             },
           };
           return (
             <label key={k}>
-              {names[k] || k}
+              {names[k] || term(k)}
               {opts ? (
                 <select {...attrs}>
                   {opts.map((v) => (
-                    <option key={v}>{v}</option>
+                    <option key={v} value={v}>
+                      {term(v)}
+                    </option>
                   ))}
                 </select>
               ) : ["Kommentar", "Beskrivning"].includes(k) ? (
@@ -135,30 +178,107 @@ export function Editor({
   s: Schedule;
 }) {
   const { draft: p, mode, id: key } = edit;
+  const article = useRef<HTMLElement>(null);
+  const [warning, warn] = useState("");
+
   const [step, set] = useState(edit.step || 0),
     [, draw] = useState(0),
-    refresh = () => draw((n) => n + 1);
+    refresh = () => {
+      warn("");
+      draw((n) => n + 1);
+    };
   const P = p.Projekt[0],
     C = p.Inställningar[0],
     a = p.Aktiviteter.find((t) => t.ID === key),
     old = key ? s.get(key) : undefined;
-  function preview() {
-    if (!a) return;
-    try {
-      return schedule(p).get(a.ID);
-    } catch {
-      return undefined;
-    }
-  }
-  const computed = preview();
   const isNew = mode === "new",
     wizard = isNew || mode === "settings";
+  // A new name may still be blank while a user is choosing dates.
+  function draftSchedule() {
+    return schedule({
+      ...p,
+      Projekt: [{ ...P, Projektnamn: P.Projektnamn.trim() || "–" }],
+      Faser: p.Faser.map((f) => ({ ...f, Fasnamn: f.Fasnamn.trim() || "–" })),
+      Aktiviteter: p.Aktiviteter.map((t) =>
+        t === a ? { ...t, Aktivitet: t.Aktivitet.trim() || "–" } : t,
+      ),
+    });
+  }
+  let live: Schedule | undefined,
+    problem = "";
+  if (a || wizard)
+    try {
+      live = draftSchedule();
+    } catch (err) {
+      problem = (err as Error).message;
+    }
+  const computed = a ? live?.get(a.ID) : undefined;
+  function go(to: number) {
+    if (to > step) {
+      if (!P.Projektnamn.trim() || !P.Projektstart) {
+        warn(ui.angeProjektnamnOchProjektstart);
+        set(0);
+        return;
+      }
+      if (!C.Arbetsdagar) {
+        warn(ui.väljMinstEnArbetsdag);
+        set(1);
+        return;
+      }
+      if (to === 3 && p.Faser.some((f) => !f.Fasnamn.trim())) {
+        warn(ui.namngeVarjeFas);
+        set(2);
+        return;
+      }
+    }
+    warn("");
+    set(to);
+    article.current?.scrollTo(0, 0);
+  }
+  function autoDate(
+    obj: { Start?: string; Tidigast: string },
+    field: "Start" | "Tidigast",
+    value: string,
+    label: string,
+  ) {
+    return (
+      <label className="autoDate">
+        {label}
+        <input
+          type="date"
+          value={obj[field] || value}
+          onChange={(e) => {
+            obj[field] = e.target.value;
+            refresh();
+          }}
+        />
+        {obj[field] && obj[field] !== value && value && (
+          <small>
+            {ui.beräknadStart} {value}
+          </small>
+        )}
+        {obj[field] ? (
+          <button
+            type="button"
+            onClick={() => {
+              obj[field] = "";
+              refresh();
+            }}
+          >
+            {ui.återställAutomatiskt}
+          </button>
+        ) : (
+          <small>{ui.automatisk}</small>
+        )}
+      </label>
+    );
+  }
   const renumber = () => {
     p.Faser.forEach((f, i) => (f.Ordning = i + 1));
     refresh();
   };
   const remove = (t: Task) => {
-    if (confirm("Ta bort aktiviteten och dess länkar?")) {
+    if (confirm(ui.taBortAktivitetenOchDessLänkar)) {
       clean(p, [t.ID]);
       commit(p);
     }
@@ -180,13 +300,13 @@ export function Editor({
       title={
         wizard
           ? isNew
-            ? "Skapa nytt projekt"
-            : "Projektinställningar"
+            ? ui.skapaNyttProjekt
+            : ui.projektinställningar
           : a
             ? old
-              ? "Redigera aktivitet"
-              : "Ny aktivitet"
-            : "Hantera resurser"
+              ? ui.redigeraAktivitet
+              : ui.nyAktivitet
+            : ui.hanteraResurser
       }
       side={!!a}
       close={close}
@@ -197,18 +317,41 @@ export function Editor({
             <button
               key={v}
               className={i === step ? "active" : ""}
-              onClick={() => set(i)}
+              onClick={() => go(i)}
             >
-              {i + 1}. {v}
+              {i + 1}. {term(v)}
             </button>
           ))}
         </nav>
       )}
-      <article>
-        {wizard && step === 0 && <Fields obj={P} refresh={refresh} />}
+      <article ref={article}>
+        {wizard && step === 0 && (
+          <>
+            <Fields
+              obj={P}
+              only={[
+                "Projektnamn",
+                "Projektnummer",
+                "Projektstart",
+                "Måldatum",
+                "Projektledare",
+                "Projektstatus",
+                "Beskrivning",
+                "Version",
+              ]}
+              refresh={refresh}
+            />
+            <p>{ui.projektstartStyrDenFörstaFasenÖnskatSlut}</p>
+            {!isNew && (
+              <Fields obj={P} only={["Statusdatum"]} refresh={refresh} />
+            )}
+          </>
+        )}
         {wizard && step === 1 && (
           <>
-            <h3>Arbetsvecka · {C.Arbetsdagar.length} dagar</h3>
+            <h3>
+              {ui.arbetsvecka} {C.Arbetsdagar.length} {ui.dagar}
+            </h3>
             <div className="flex flex-wrap gap-1">
               {["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"].map((d, i) => {
                 const n = String(i + 1),
@@ -224,14 +367,14 @@ export function Editor({
                       refresh();
                     }}
                   >
-                    {d}
+                    {term(d)}
                   </button>
                 );
               })}
             </div>
-            <Fields obj={C} refresh={refresh} />
-            <h3>Kalenderundantag</h3>
-            <p>Vid överlapp gäller det sista undantaget.</p>
+            <Fields obj={C} skip={["Fasbyte"]} refresh={refresh} />
+            <h3>{ui.kalenderundantag}</h3>
+            <p>{ui.vidÖverlappGällerDetSistaUndantaget}</p>
             {p.Kalender.map((r, i) => (
               <fieldset key={i}>
                 <Fields obj={r} refresh={refresh} />
@@ -241,128 +384,237 @@ export function Editor({
                     refresh();
                   }}
                 >
-                  Ta bort
+                  {ui.taBort}
                 </button>
               </fieldset>
             ))}
             <button
               onClick={() => {
-                p.Kalender.push(rule());
+                p.Kalender.push({
+                  ...rule(),
+                  Datum: P.Projektstart,
+                  Slutdatum: P.Projektstart,
+                });
                 refresh();
               }}
             >
-              + Lägg till undantag
+              {ui.läggTillUndantag}
             </button>
           </>
         )}
         {wizard && step === 2 && (
           <>
-            <p>
-              Faser följer varandra i listans ordning. Aktiviteter i samma fas
-              kan pågå parallellt.
-            </p>
-            {p.Faser.map((f, i) => (
-              <fieldset key={f.ID}>
-                <div className="flex items-center gap-1">
-                  <strong className="mr-auto">Fas {i + 1}</strong>
-                  {[-1, 1].map((n) => (
+            <div className="phaseRule">
+              <Fields obj={C} only={["Fasbyte"]} refresh={refresh} />
+              <p>
+                {C.Fasbyte === "Samma dag"
+                  ? ui.nästaFasBörjarPåFöregåendeFasSlutdag
+                  : ui.nästaFasBörjarFörstaArbetsdagenEfterFöregående}{" "}
+                {ui.ledigaDagarHoppasÖver}
+              </p>
+            </div>
+            {!p.Faser.length && <p>{ui.duKanLäggaTillFaserNuEller}</p>}
+            {p.Faser.map((f, i) => {
+              const plan = live?.phases[i],
+                hasTasks = p.Aktiviteter.some((t) => t.Fas === f.ID);
+              return (
+                <fieldset
+                  key={f.ID}
+                  className="phaseForm"
+                  style={{ borderLeftColor: f.Färg }}
+                >
+                  <div className="flex items-center gap-1">
+                    <strong className="mr-auto">
+                      {ui.fas} {i + 1}
+                    </strong>
+                    {[-1, 1].map((n) => (
+                      <button
+                        key={n}
+                        title={ui.flyttaFas}
+                        disabled={!p.Faser[i + n]}
+                        onClick={() => {
+                          p.Faser.splice(i, 1);
+                          p.Faser.splice(i + n, 0, f);
+                          renumber();
+                        }}
+                      >
+                        {n < 0 ? <ArrowUp /> : <ArrowDown />}
+                      </button>
+                    ))}
                     <button
-                      key={n}
-                      title="Flytta fas"
-                      disabled={!p.Faser[i + n]}
+                      title={ui.dupliceraFas}
                       onClick={() => {
-                        p.Faser.splice(i, 1);
-                        p.Faser.splice(i + n, 0, f);
+                        const F = {
+                            ...f,
+                            ID: id(),
+                            Fasnamn: f.Fasnamn + ui.kopia,
+                          },
+                          map = new Map();
+                        p.Faser.splice(i + 1, 0, F);
+                        for (const t of p.Aktiviteter.filter(
+                          (x) => x.Fas === f.ID,
+                        )) {
+                          const ID = id();
+                          map.set(t.ID, ID);
+                          p.Aktiviteter.push({ ...t, ID, Fas: F.ID });
+                        }
+                        for (const b of [...p.Beroenden])
+                          if (map.has(b.Till))
+                            p.Beroenden.push({
+                              ...b,
+                              ID: id(),
+                              Till: map.get(b.Till),
+                              Från: map.get(b.Från) || b.Från,
+                            });
+                        for (const r of [...p.Resurstilldelning])
+                          if (map.has(r.AktivitetsID))
+                            p.Resurstilldelning.push({
+                              ...r,
+                              AktivitetsID: map.get(r.AktivitetsID),
+                            });
                         renumber();
                       }}
                     >
-                      {n < 0 ? <ArrowUp /> : <ArrowDown />}
+                      <Copy />
                     </button>
-                  ))}
-                  <button
-                    title="Duplicera fas"
-                    onClick={() => {
-                      const F = {
-                          ...f,
-                          ID: id(),
-                          Fasnamn: f.Fasnamn + " kopia",
-                        },
-                        map = new Map();
-                      p.Faser.splice(i + 1, 0, F);
-                      for (const t of p.Aktiviteter.filter(
-                        (x) => x.Fas === f.ID,
-                      )) {
-                        const ID = id();
-                        map.set(t.ID, ID);
-                        p.Aktiviteter.push({ ...t, ID, Fas: F.ID });
-                      }
-                      for (const b of [...p.Beroenden])
-                        if (map.has(b.Till))
-                          p.Beroenden.push({
-                            ...b,
-                            ID: id(),
-                            Till: map.get(b.Till),
-                            Från: map.get(b.Från) || b.Från,
-                          });
-                      for (const r of [...p.Resurstilldelning])
-                        if (map.has(r.AktivitetsID))
-                          p.Resurstilldelning.push({
-                            ...r,
-                            AktivitetsID: map.get(r.AktivitetsID),
-                          });
-                      renumber();
-                    }}
-                  >
-                    <Copy />
-                  </button>
-                  <button
-                    title="Ta bort fas"
-                    onClick={() => {
-                      if (confirm("Radera fas med alla aktiviteter?")) {
-                        clean(
-                          p,
-                          p.Aktiviteter.filter((t) => t.Fas === f.ID).map(
-                            (t) => t.ID,
-                          ),
-                        );
-                        p.Faser.splice(i, 1);
-                        renumber();
-                      }
-                    }}
-                  >
-                    <Trash2 />
-                  </button>
-                </div>
-                <Fields obj={f} refresh={refresh} />
-              </fieldset>
-            ))}
+                    <button
+                      title={ui.taBortFas}
+                      onClick={() => {
+                        if (confirm(ui.raderaFasMedAllaAktiviteter)) {
+                          clean(
+                            p,
+                            p.Aktiviteter.filter((t) => t.Fas === f.ID).map(
+                              (t) => t.ID,
+                            ),
+                          );
+                          p.Faser.splice(i, 1);
+                          renumber();
+                        }
+                      }}
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                  <Fields
+                    obj={f}
+                    only={["Fasnamn", "Ansvarig"]}
+                    refresh={refresh}
+                  />
+                  <div className="fields">
+                    {autoDate(f, "Tidigast", plan?.start || "", ui.startdatum)}
+                    <label>
+                      {ui.slutdatum}
+                      <input
+                        type="date"
+                        readOnly={hasTasks}
+                        value={plan?.end || ""}
+                        min={plan?.start}
+                        max="2199-12-31"
+                        onChange={(e) => {
+                          if (!plan || !live || hasTasks) return;
+                          const end = e.target.value;
+                          if (!end) f.Plandagar = 0;
+                          else if (
+                            end < plan.start ||
+                            !live.cal.work(day(end))
+                          ) {
+                            warn(ui.väljEnArbetsdagFrånFasensStart);
+                            return;
+                          } else
+                            f.Plandagar = live.cal.diff(end, plan.start) + 1;
+                          refresh();
+                        }}
+                      />
+                      <small>
+                        {hasTasks
+                          ? ui.styrsAvAktiviteter
+                          : f.Plandagar
+                            ? ui.preliminärt
+                            : ui.ingenLängdAngiven}
+                      </small>
+                    </label>
+                  </div>
+                  {hasTasks ? (
+                    <div className="notice">
+                      {ui.planeradFas} {plan?.start} → {plan?.end} ·{" "}
+                      {plan?.days} {ui.arbetsdagar}
+                    </div>
+                  ) : (
+                    <>
+                      <Fields
+                        obj={f}
+                        only={["Plandagar", "Väntetid"]}
+                        refresh={refresh}
+                      />
+                      <small>
+                        {ui.aktiviteternaTarÖverLängdenNärDenFörsta}
+                      </small>
+                    </>
+                  )}
+                  <details>
+                    <summary>{ui.flerInställningar}</summary>
+                    <Fields
+                      obj={f}
+                      only={[
+                        "Beskrivning",
+                        "Färg",
+                        "Måldatum",
+                        "Kommentar",
+                        ...(hasTasks ? ["Väntetid"] : []),
+                      ]}
+                      refresh={refresh}
+                    />
+                  </details>
+                </fieldset>
+              );
+            })}
             <button
               onClick={() => {
-                p.Faser.push(phase());
+                p.Faser.push({
+                  ...phase(),
+                  Fasnamn: ui.nyttFasnamn + (p.Faser.length + 1),
+                });
+                requestAnimationFrame(() =>
+                  article.current
+                    ?.querySelector(".phaseForm:last-of-type")
+                    ?.scrollIntoView({ block: "nearest" }),
+                );
                 renumber();
               }}
             >
-              <Plus /> Ny fas
+              <Plus /> {ui.nyFas}
             </button>
           </>
         )}
         {wizard && step === 3 && (
           <>
-            <h2>{P.Projektnamn || "Ange projektnamn i steg 1"}</h2>
+            <h2>{P.Projektnamn || ui.angeProjektnamnISteg1}</h2>
             <p>
               {P.Projektledare} · {P.Projektstart} →{" "}
-              {P.Måldatum || "Öppet slut"}
+              {P.Måldatum || ui.öppetSlut}
             </p>
             <p>
-              {C.Arbetsdagar.length} dagar per vecka · {C.Arbetstimmar} timmar
-              per dag · {p.Kalender.length} undantag
+              {C.Arbetsdagar.length} {ui.dagarPerVecka} {C.Arbetstimmar}{" "}
+              {ui.kalendertimmar} {p.Kalender.length} {ui.undantag}
             </p>
-            <h3>{p.Faser.length} faser</h3>
-            {p.Faser.map((f) => (
-              <p key={f.ID}>
-                {f.Ordning}. {f.Fasnamn} · {f.Ansvarig}
+            <h3>
+              {p.Faser.length || 1} {ui.faser} {term(C.Fasbyte)}
+            </h3>
+            {!p.Faser.length && (
+              <p>
+                {ui.förstaFasenSammanfattning} {live?.cal.date(0)}
               </p>
+            )}
+            {live?.phases.map((f) => (
+              <div className="summaryItem" key={f.ID}>
+                <strong>{f.Fasnamn}</strong> {f.start} → {f.end} · {f.days}{" "}
+                {ui.dagKort}
+              </div>
             ))}
+            <p>
+              {ui.beräknatProjektslut} {live?.end}
+            </p>
+            <p>{ui.duKanÄndraAllaUppgifterSenareUnder}</p>
           </>
         )}
         {mode === "resources" && (
@@ -372,7 +624,7 @@ export function Editor({
                 <Fields obj={r} refresh={refresh} />
                 <button
                   onClick={() => {
-                    if (confirm("Ta bort resurs och tilldelningar?")) {
+                    if (confirm(ui.taBortResursOchTilldelningar)) {
                       p.Resurser.splice(i, 1);
                       p.Resurstilldelning = p.Resurstilldelning.filter(
                         (x) => x.ResursID !== r.ID,
@@ -381,7 +633,7 @@ export function Editor({
                     }
                   }}
                 >
-                  Ta bort
+                  {ui.taBort}
                 </button>
               </fieldset>
             ))}
@@ -391,7 +643,7 @@ export function Editor({
                 refresh();
               }}
             >
-              + Ny resurs
+              {ui.nyResurs}
             </button>
           </>
         )}
@@ -401,22 +653,19 @@ export function Editor({
               <div className="notice">
                 {computed.start} → {computed.end} · {computed.reason}
                 <br />
-                Senast {computed.latest} → {computed.latestEnd}
+                {ui.senast} {computed.latest} → {computed.latestEnd}
                 <br />
-                Totalt glapp {computed.float} d · Fritt glapp {computed.free} d
+                {ui.totaltGlapp} {computed.float} {ui.dFrittGlapp}{" "}
+                {computed.free} {ui.dagKort}
                 {a.Start && computed.start > a.Start && (
-                  <p>
-                    Önskad start ligger före tillåtet datum eller på en ledig
-                    dag.
-                  </p>
+                  <p>{ui.önskadStartLiggerFöreTillåtetDatumEller}</p>
                 )}
               </div>
             )}
-            <small>ID {a.ID}</small>
             <Fields obj={a} only={["Aktivitet"]} refresh={refresh} />
             <div className="fields">
               <label>
-                Fas
+                {ui.fas}
                 <select
                   value={a.Fas}
                   onChange={(e) => {
@@ -432,7 +681,7 @@ export function Editor({
                 </select>
               </label>
               <label>
-                Status
+                {ui.status}
                 <select
                   value={status(a)}
                   onChange={(e) => {
@@ -441,27 +690,25 @@ export function Editor({
                   }}
                 >
                   {statuses.map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>
+                      {term(x)}
+                    </option>
                   ))}
                 </select>
               </label>
             </div>
+            <div className="fields">
+              {autoDate(a, "Start", computed?.start || "", ui.startdatum)}
+            </div>
             <Fields
               obj={a}
-              only={[
-                "Start",
-                "Dagar",
-                "Procent",
-                "Ansvarig",
-                "Tidigast",
-                "Deadline",
-              ]}
+              only={["Dagar", "Procent", "Ansvarig", "Tidigast", "Deadline"]}
               refresh={refresh}
             />
             {computed && a.Dagar > 0 && (
               <div className="fields">
                 <label>
-                  Ändra slutdatum
+                  {ui.ändraSlutdatum}
                   <input
                     type="date"
                     value={computed.end}
@@ -474,7 +721,7 @@ export function Editor({
                         end >= "2200" ||
                         !s.cal.work(day(end))
                       ) {
-                        alert("Välj en arbetsdag från aktivitetens start");
+                        alert(ui.väljEnArbetsdagFrånAktivitetensStart);
                         return;
                       }
                       a.Dagar = s.cal.diff(end, computed.start) + 1;
@@ -485,7 +732,7 @@ export function Editor({
                 <button
                   onClick={() => {
                     const start = prompt(
-                      "Ny start med bibehållet slut",
+                      ui.nyStartMedBibehålletSlut,
                       computed.start,
                     );
                     if (
@@ -500,16 +747,14 @@ export function Editor({
                     const before = { ...a };
                     a.Start = start;
                     a.Dagar = s.cal.diff(computed.end, start) + 1;
-                    if (preview()?.end !== computed.end) {
+                    if (draftSchedule().get(a.ID)?.end !== computed.end) {
                       Object.assign(a, before);
-                      alert(
-                        "Starten begränsas av kalender, fas eller beroende.",
-                      );
+                      alert(ui.startenBegränsasAvKalenderFasEllerBeroende);
                     }
                     refresh();
                   }}
                 >
-                  Behåll slut, flytta start
+                  {ui.behållSlutFlyttaStart}
                 </button>
               </div>
             )}
@@ -522,20 +767,20 @@ export function Editor({
                   refresh();
                 }}
               />{" "}
-              Milstolpe
+              {ui.milstolpe}
             </label>
-            <h3>Föregångare</h3>
+            <h3>{ui.föregångare}</h3>
             {p.Beroenden.filter((b) => b.Till === a.ID).map((b) => (
               <fieldset key={b.ID}>
                 <select
-                  aria-label="Föregångare"
+                  aria-label={ui.föregångare}
                   value={b.Från}
                   onChange={(e) => {
                     b.Från = e.target.value;
                     refresh();
                   }}
                 >
-                  <option value="">Välj aktivitet</option>
+                  <option value="">{ui.väljAktivitet}</option>
                   {p.Aktiviteter.filter((t) => t !== a).map((t) => (
                     <option value={t.ID} key={t.ID}>
                       {t.Aktivitet}
@@ -553,7 +798,7 @@ export function Editor({
                     refresh();
                   }}
                 >
-                  Ta bort länk
+                  {ui.taBortLänk}
                 </button>
               </fieldset>
             ))}
@@ -564,14 +809,17 @@ export function Editor({
                 refresh();
               }}
             >
-              + Beroende
+              {ui.beroende}
             </button>
             <p>
-              Efterföljare ·{" "}
+              {ui.efterföljare}{" "}
               {old?.outgoing.map((b) => s.get(b.Till).Aktivitet).join(", ") ||
-                "Inga"}
+                ui.inga}
             </p>
-            <h3>Detaljer och uppföljning</h3>
+            <h3>{ui.detaljerOchUppföljning}</h3>
+            <small>
+              {ui.id} {a.ID}
+            </small>
             <Fields
               obj={a}
               only={[
@@ -587,8 +835,8 @@ export function Editor({
               ]}
               refresh={refresh}
             />
-            <h3>Resurser</h3>
-            {!p.Resurser.length && <p>Lägg till personer i Resurser.</p>}
+            <h3>{ui.resurser}</h3>
+            {!p.Resurser.length && <p>{ui.läggTillPersonerIResurser}</p>}
             {p.Resurser.map((r) => (
               <label className="inline" key={r.ID}>
                 <input
@@ -618,7 +866,7 @@ export function Editor({
                     p.Aktiviteter.push({
                       ...a,
                       ID,
-                      Aktivitet: a.Aktivitet + " kopia",
+                      Aktivitet: a.Aktivitet + ui.kopia,
                     });
                     p.Beroenden.push(
                       ...p.Beroenden.filter((x) => x.Till === a.ID).map(
@@ -633,24 +881,29 @@ export function Editor({
                     commit(p);
                   }}
                 >
-                  <Copy /> Duplicera
+                  <Copy /> {ui.duplicera}
                 </button>
                 <button onClick={() => remove(a)}>
-                  <Trash2 /> Ta bort
+                  <Trash2 /> {ui.taBort}
                 </button>
               </div>
             )}
           </>
         )}
       </article>
+      {(warning || problem) && (
+        <div className="validation" role="alert">
+          {warning || problem}
+        </div>
+      )}
       <footer>
-        <button onClick={close}>Avbryt</button>
+        <button onClick={close}>{ui.avbryt}</button>
         {wizard && step > 0 && (
-          <button onClick={() => set(step - 1)}>Tillbaka</button>
+          <button onClick={() => go(step - 1)}>{ui.tillbaka}</button>
         )}
         {wizard && step < 3 && (
-          <button className="primary" onClick={() => set(step + 1)}>
-            Nästa
+          <button className="primary" onClick={() => go(step + 1)}>
+            {ui.nästa}
           </button>
         )}
         {(!isNew || step === 3) && (
@@ -658,14 +911,20 @@ export function Editor({
             className={wizard && step < 3 ? "" : "primary"}
             onClick={() => {
               try {
+                if (isNew && !p.Faser.length)
+                  p.Faser.push({ ...phase(), Fasnamn: ui.förstaFasnamn });
+                if (a && !a.Aktivitet.trim()) {
+                  warn(ui.angeAktivitetensNamn);
+                  return;
+                }
                 schedule(p);
                 commit(p, isNew);
               } catch (e) {
-                alert(String(e));
+                warn((e as Error).message);
               }
             }}
           >
-            {isNew ? "Skapa projekt" : "Tillämpa"}
+            {isNew ? ui.skapaProjekt : ui.tillämpa}
           </button>
         )}
       </footer>

@@ -1,3 +1,4 @@
+import { ui, term } from "./locales";
 import { calendar, day, iso } from "./calendar";
 import {
   dates,
@@ -13,25 +14,35 @@ export const progress = (list: Task[]) =>
     list.reduce((n, a) => n + a.Dagar * a.Procent, 0) /
       (list.reduce((n, a) => n + a.Dagar, 0) || 1),
   );
-export function validate(p: Plan) {
+export type Location = (
+  sheet: keyof Plan,
+  index: number,
+  field: string,
+  message: string,
+) => Error;
+const defaultLocation: Location = (sheet, i, field, message) =>
+  Error(term(sheet) + ui.rad + (i + 2) + ", " + term(field) + " · " + message);
+export function validate(p: Plan, cell: Location = defaultLocation) {
   const ids = new Set<string>();
-  if (
-    p.Projekt.length !== 1 ||
-    p.Inställningar.length !== 1 ||
-    p.Projekt[0].Format !== "1"
-  )
-    throw Error(
-      "Projekt rad 2, Format: använd version 1 och en inställningsrad",
-    );
+  for (const k of ["Projekt", "Inställningar"] as const)
+    if (p[k].length !== 1)
+      throw cell(
+        k,
+        p[k].length > 1 ? 1 : 0,
+        Object.keys(schema[k])[0],
+        ui.angeExaktEnDatarad,
+      );
+  if (p.Projekt[0].Format !== "2")
+    throw cell("Projekt", 0, "Format", ui.användFormat1Eller2);
   for (const k of Object.keys(schema) as (keyof Plan)[])
     p[k].forEach((row, i) => {
       const r = row as Record<string, any>;
       for (const [key, value] of Object.entries(schema[k])) {
         const x = r[key],
           bad = (why: string) => {
-            throw Error(k + " rad " + (i + 2) + ", " + key + ": " + why);
+            throw cell(k, i, key, why);
           };
-        if (typeof x !== typeof value) bad("kontrollera datatyp");
+        if (typeof x !== typeof value) bad(ui.kontrolleraDatatyp);
         if (
           [
             "ID",
@@ -46,9 +57,9 @@ export function validate(p: Plan) {
           ].includes(key) &&
           !x.trim()
         )
-          bad("ange ett värde");
+          bad(ui.angeEttVärde);
         if (key === "ID" && k !== "Basplan") {
-          if (ids.has(x)) bad("ange ett unikt ID");
+          if (ids.has(x)) bad(ui.angeEttUniktID);
           ids.add(x);
         }
         if (
@@ -59,7 +70,7 @@ export function validate(p: Plan) {
             x < "1970" ||
             x > "2200")
         )
-          bad("ange ÅÅÅÅ-MM-DD, 1970–2199");
+          bad(ui.angeÅÅÅÅMMDD19702199);
         if (
           typeof x === "number" &&
           (!Number.isFinite(x) ||
@@ -69,79 +80,110 @@ export function validate(p: Plan) {
             (["Procent", "Tillgänglighet"].includes(key) && x > 100) ||
             (["Arbetstimmar", "Kapacitet"].includes(key) && x > 24))
         )
-          bad("kontrollera talets intervall");
-        if (key === "Arbetstimmar" && x <= 0) bad("ange ett positivt timantal");
+          bad(ui.kontrolleraTaletsIntervall);
+        if (key === "Arbetstimmar" && x <= 0) bad(ui.angeEttPositivtTimantal);
         if (key === "Arbetsdagar" && new Set(x).size !== x.length)
-          bad("ange varje veckodag en gång");
+          bad(ui.angeVarjeVeckodagEnGång);
         if (key === "Arbetsdagar" && !/^[1-7]+$/.test(x))
-          bad("välj arbetsdagar 1–7");
-        if (key === "Färg" && !/^#[\da-f]{6}$/i.test(x)) bad("ange #RRGGBB");
+          bad(ui.väljArbetsdagar17);
+        if (key === "Färg" && !/^#[\da-f]{6}$/i.test(x)) bad(ui.angeRRGGBB);
         if (
           choices[key] &&
           !(k === "Kalender" ? exceptions : choices[key]).includes(x)
         )
-          bad("välj giltigt alternativ");
+          bad(ui.väljGiltigtAlternativ);
         if (
           (key === "Slutdatum" && x < r.Datum) ||
           (key === "FaktisktSlut" && x && x < r.FaktiskStart)
         )
-          bad("slut före start");
+          bad(ui.slutFöreStart);
       }
     });
   const historical = new Set<string>();
   p.Basplan.forEach((b, i) => {
-    if (
-      historical.has(b.ID) ||
-      !["Projekt", "Fas", "Aktivitet", "Milstolpe"].includes(b.Objekt) ||
-      ((!b.Start || !b.Slut) && b.Objekt !== "Fas") ||
-      b.Start > b.Slut
-    )
-      throw Error(
-        "Basplan rad " + (i + 2) + ": kontrollera ID, objekt och datum",
+    if (historical.has(b.ID)) throw cell("Basplan", i, "ID", ui.uniktBasplanID);
+    if (!["Projekt", "Fas", "Aktivitet", "Milstolpe"].includes(b.Objekt))
+      throw cell(
+        "Basplan",
+        i,
+        "Objekt",
+        ui.angeProjektFasAktivitetEllerMilstolpe,
       );
+    if (b.Objekt === "Projekt" && b.ID !== p.Projekt[0].ID)
+      throw cell("Basplan", i, "ID", ui.angeProjektetsID);
+    if (!b.Start && (b.Slut || b.Objekt !== "Fas"))
+      throw cell("Basplan", i, "Start", ui.angeStartdatum);
+    if (b.Start > b.Slut || (!b.Slut && b.Objekt !== "Fas"))
+      throw cell("Basplan", i, "Slut", ui.kontrolleraSlutdatum);
     historical.add(b.ID);
   });
-  if (
-    p.Basplan.length &&
-    p.Basplan.filter((b) => b.Objekt === "Projekt" && b.ID === p.Projekt[0].ID)
-      .length !== 1
-  )
-    throw Error("Basplan: ange projektets ID på projektraden");
+  if (p.Basplan.length && !p.Basplan.some((b) => b.Objekt === "Projekt"))
+    throw cell("Basplan", 0, "Objekt", ui.återställRadenFörProjektet);
   const pairs = new Set();
+  const resources = new Set(p.Resurser.map((r) => r.ID)),
+    tasks = new Set(p.Aktiviteter.map((t) => t.ID));
   p.Resurstilldelning.forEach((r, i) => {
-    const key = JSON.stringify(r);
-    if (
-      pairs.has(key) ||
-      !p.Resurser.some((a) => a.ID === r.ResursID) ||
-      !p.Aktiviteter.some((a) => a.ID === r.AktivitetsID)
-    )
-      throw Error(
-        "Resurstilldelning rad " + (i + 2) + ": kontrollera ID och dubbletter",
+    const key = JSON.stringify([r.AktivitetsID, r.ResursID]);
+    if (!tasks.has(r.AktivitetsID))
+      throw cell(
+        "Resurstilldelning",
+        i,
+        "AktivitetsID",
+        ui.väljEnBefintligAktivitet,
       );
+    if (!resources.has(r.ResursID))
+      throw cell("Resurstilldelning", i, "ResursID", ui.väljEnBefintligResurs);
+    if (pairs.has(key))
+      throw cell("Resurstilldelning", i, "ResursID", ui.taBortDubbletten);
     pairs.add(key);
   });
 }
-export function schedule(p: Plan) {
-  validate(p);
+export function schedule(p: Plan, cell: Location = defaultLocation) {
+  validate(p, cell);
   const cal = calendar(p),
     { index, date, diff } = cal,
     P = p.Projekt[0],
     now = P.Statusdatum || today();
+  function checkedDate(
+    i: number,
+    sheet: "Aktiviteter" | "Faser",
+    row: object,
+    field: string,
+  ) {
+    try {
+      const value = date(i);
+      if (value < "2200") return value;
+    } catch {
+      // Include the source cell when the calendar cannot reach the requested day.
+    }
+    throw cell(
+      sheet,
+      (p[sheet] as object[]).indexOf(row),
+      field,
+      ui.planenMåsteSlutaFöreÅr2200,
+    );
+  }
   const order = new Map(
     p.Faser.map((f, i) => {
       if (f.Ordning !== i + 1)
-        throw Error("Faser rad " + (i + 2) + ": numrera Ordning från 1");
+        throw cell(
+          "Faser",
+          i,
+          "Ordning",
+          ui.numreraFrån1UtanLuckorEllerDubbletter,
+        );
       return [f.ID, i];
     }),
   );
   const tasks = new Map(
     p.Aktiviteter.map((a, i) => {
       if (!order.has(a.Fas))
-        throw Error("Aktiviteter rad " + (i + 2) + ": ange giltig Fas");
+        throw cell("Aktiviteter", i, "Fas", ui.angeEttIDFrånFaser);
       return [
         a.ID,
         {
           ...a,
+          sourceRow: i,
           start: "",
           end: "",
           es: Math.max(0, index(a.Start), index(a.Tidigast)),
@@ -154,7 +196,7 @@ export function schedule(p: Plan) {
           late: false,
           risk: false,
           delta: 0,
-          reason: "Startgräns",
+          reason: ui.startgräns,
           incoming: [] as Plan["Beroenden"],
           outgoing: [] as Plan["Beroenden"],
         },
@@ -166,17 +208,22 @@ export function schedule(p: Plan) {
   p.Beroenden.forEach((b, i) => {
     const a = get(b.Från),
       t = get(b.Till);
-    if (
-      !a ||
-      !t ||
-      order.get(a.Fas)! > order.get(t.Fas)! ||
-      t.incoming.some((x) => x.Från === b.Från)
-    )
-      throw Error(
-        "Beroenden rad " +
-          (i + 2) +
-          ": kontrollera Från/Till, fasordning och dubbla länkar",
+    if (!a || !t)
+      throw cell(
+        "Beroenden",
+        i,
+        a ? "Till" : "Från",
+        ui.angeEttIDFrånAktiviteter,
       );
+    if (order.get(a.Fas)! > order.get(t.Fas)!)
+      throw cell(
+        "Beroenden",
+        i,
+        "Till",
+        ui.kontrolleraFasordningenLänkenGårBakåt,
+      );
+    if (t.incoming.some((x) => x.Från === b.Från))
+      throw cell("Beroenden", i, "Till", ui.taBortDubblaLänkar);
     t.incoming.push(b);
     a.outgoing.push(b);
   });
@@ -190,16 +237,21 @@ export function schedule(p: Plan) {
     }[b.Typ]!;
   const base = new Map(p.Basplan.map((a) => [a.ID, a]));
   let last = -1;
+  // A shared handover changes only the boundary between phases, never explicit FS links.
+  const gap = p.Inställningar[0].Fasbyte === "Samma dag" ? 0 : 1;
   const sorted: Node[] = [],
     path: Node[] = [];
   const phases = p.Faser.map((f) => {
     const list = [...tasks.values()].filter((a) => a.Fas === f.ID);
-    const floor = Math.max(last + 1, index(f.Tidigast)) + f.Väntetid;
-    function visit(a: Node) {
+    const floor = Math.max(0, last + gap, index(f.Tidigast)) + f.Väntetid;
+    function visit(a: Node, via?: Plan["Beroenden"][number]) {
       if (a.start) return;
       if (path.includes(a))
-        throw Error(
-          "Beroenden Från/Till: bryt cirkeln " +
+        throw cell(
+          "Beroenden",
+          p.Beroenden.indexOf(via!),
+          "Från",
+          ui.brytCirkeln +
             [...path.slice(path.indexOf(a)), a]
               .reverse()
               .map((t) => t.Aktivitet)
@@ -208,11 +260,11 @@ export function schedule(p: Plan) {
       path.push(a);
       if (a.es <= floor) {
         a.es = floor;
-        a.reason = "Fasgräns · " + f.Fasnamn;
+        a.reason = ui.fasgräns + f.Fasnamn;
       }
       for (const b of a.incoming) {
         const t = get(b.Från);
-        visit(t);
+        visit(t, b);
         const v = t.es + offset(b);
         if (v >= a.es) {
           a.es = v;
@@ -221,31 +273,49 @@ export function schedule(p: Plan) {
       }
       path.pop();
       sorted.push(a);
+      a.end = checkedDate(
+        a.es + a.span,
+        "Aktiviteter",
+        p.Aktiviteter[a.sourceRow],
+        "Dagar",
+      );
       a.start = date(a.es);
-      a.end = date(a.es + a.span);
       a.late = a.Procent < 100 && a.end < now;
       a.risk = !!a.Deadline && (a.FaktisktSlut || a.end) > a.Deadline;
       a.delta = diff(a.end, base.get(a.ID)?.Slut || "");
     }
-    list.forEach(visit);
-    const first = Math.min(...list.map((a) => a.es));
+    list.forEach((a) => visit(a));
+    const first = list.length ? Math.min(...list.map((a) => a.es)) : floor;
     if (list.length) last = Math.max(...list.map((a) => a.es + a.span));
-    const end = list.length ? date(last) : "";
+    else if (f.Plandagar) last = floor + f.Plandagar - 1;
+    const days = list.length ? last - first + 1 : f.Plandagar;
+    const end = checkedDate(
+      days ? last : floor,
+      "Faser",
+      f,
+      f.Plandagar ? "Plandagar" : "Väntetid",
+    );
     return {
       ...f,
       list,
-      start: list.length ? date(first) : "",
+      start: date(first),
       end,
       earliest: date(floor),
-      days: list.length ? last - first + 1 : 0,
+      days,
       delta: diff(end, base.get(f.ID)?.Slut || ""),
       percent: progress(list),
     };
   });
-  const active = phases.filter((f) => f.list.length);
+  const active = phases.filter((f) => f.days);
   let limit = last,
     early = last;
   for (const f of active.reverse()) {
+    // A provisional duration is a single phase until activities replace it.
+    if (!f.list.length) {
+      limit -= f.days - 1 + gap + f.Väntetid;
+      early = index(f.start) - gap - f.Väntetid;
+      continue;
+    }
     for (const a of sorted.filter((t) => t.Fas === f.ID).reverse()) {
       a.ls = Math.min(
         limit - a.span,
@@ -259,11 +329,11 @@ export function schedule(p: Plan) {
       a.latest = date(a.ls);
       a.latestEnd = date(a.ls + a.span);
     }
-    limit = Math.min(...f.list.map((a) => a.ls)) - 1 - f.Väntetid;
-    early = Math.min(...f.list.map((a) => a.es)) - 1 - f.Väntetid;
+    limit = Math.min(...f.list.map((a) => a.ls)) - gap - f.Väntetid;
+    early = Math.min(...f.list.map((a) => a.es)) - gap - f.Väntetid;
   }
   const end = date(Math.max(0, last));
-  if (end >= "2200") throw Error("Planen måste sluta före år 2200");
+  if (end >= "2200") throw Error(ui.planenMåsteSlutaFöreÅr2200);
   return {
     cal,
     phases,

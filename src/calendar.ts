@@ -1,3 +1,4 @@
+import { ui } from "./locales";
 import type { Plan } from "./model";
 export const day = (s: string) => Date.parse(s + "T00:00:00Z") / 86400000;
 export const iso = (n: number) =>
@@ -26,7 +27,7 @@ export function calendar(p: Plan) {
     low = 0;
   function extend(n: number) {
     if (!Number.isFinite(n) || Math.abs(n) > 150000)
-      throw Error("Kontrollera kalender och datum. Planen är för lång.");
+      throw Error(ui.kontrolleraKalenderOchDatumPlanenÄrFör);
     if (work(n)) {
       map.set(n, arr.length);
       arr.push(n);
@@ -35,7 +36,7 @@ export function calendar(p: Plan) {
   function date(i: number) {
     while (i >= arr.length) extend(cursor++);
     while (i < low) {
-      if (--left < -25000) throw Error("Kontrollera negativa förskjutningar");
+      if (--left < -25000) throw Error(ui.kontrolleraNegativaFörskjutningar);
       if (work(left)) {
         arr[--low] = left;
         map.set(left, low);
@@ -46,7 +47,7 @@ export function calendar(p: Plan) {
   function index(s: string) {
     if (!s) return 0;
     let n = day(s);
-    if (!Number.isFinite(n)) throw Error("Ogiltigt datum");
+    if (!Number.isFinite(n)) throw Error(ui.ogiltigtDatum);
     while (cursor <= n) extend(cursor++);
     while (n < left) date(low - 1);
     while (!map.has(n)) {

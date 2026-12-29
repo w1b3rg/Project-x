@@ -278,3 +278,217 @@ test("pekläge, sökning, manifest och nypzoom", async ({
     await ctx.close();
   }
 });
+test("automatisk fasplan från projektstart och arbete i Gantt", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("./");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await click("Skapa nytt projekt");
+  await page.getByLabel("Projektnamn").fill("NPI");
+  await page.getByLabel("Projektstart", { exact: true }).fill("2027-01-01");
+  await click("Nästa");
+  await click("Nästa");
+  await click("Ny fas");
+  const starts = page.getByLabel(/^Startdatum/);
+  await expect(starts.first()).toHaveValue("2027-01-01");
+  await page
+    .getByLabel(/^Slutdatum/)
+    .first()
+    .fill("2027-01-05");
+  await click("Ny fas");
+  await expect(starts.nth(1)).toHaveValue("2027-01-05");
+  await page.screenshot({ path: "/tmp/px-wizard.png" });
+  await click("1. Grundinformation");
+  await page.getByLabel("Projektstart", { exact: true }).fill("2027-01-04");
+  await click("3. Faser");
+  await expect(starts.first()).toHaveValue("2027-01-04");
+  await expect(starts.nth(1)).toHaveValue("2027-01-06");
+  await click("Nästa");
+  await click("Skapa projekt");
+  await page.getByTitle("Lägg till i Fas 1", { exact: true }).click();
+  await expect(starts.first()).toHaveValue("2027-01-04");
+  await page.getByLabel("Aktivitet", { exact: true }).fill("Specifikation");
+  await page.getByLabel(/Arbetsdagar \(/).fill("5");
+  await click("Tillämpa");
+  await expect(page.locator(".phase").nth(1)).toContainText("2027-01-08");
+  await page.getByTitle("Lägg till i Fas 2", { exact: true }).click();
+  await expect(starts.first()).toHaveValue("2027-01-08");
+  await page.getByLabel("Aktivitet", { exact: true }).fill("Kontroll");
+  await click("Tillämpa");
+  await page.getByTitle("Inställningar", { exact: true }).click();
+  await page.getByLabel("Projektstart", { exact: true }).fill("2027-01-11");
+  await click("3. Faser");
+  await expect(starts.nth(1)).toHaveValue("2027-01-15");
+  await starts.nth(1).fill("2027-01-22");
+  await expect(starts.nth(1)).toHaveValue("2027-01-22");
+  await click("Återställ automatiskt");
+  await expect(starts.nth(1)).toHaveValue("2027-01-15");
+  await click("Tillämpa");
+  await click("Bekräfta ändring");
+  await expect(page.locator(".phase").nth(1)).toContainText("2027-01-15");
+  await click("Översikt");
+  const asOf = page.getByLabel("Statusdatum", { exact: true });
+  await asOf.fill("2027-01-20");
+  await expect(
+    page.locator(".metrics button").filter({ hasText: "Försenade" }),
+  ).toContainText("2");
+  await click("Följ dagens datum");
+  await expect(page.getByText("Följ dagens datum")).toHaveCount(0);
+  const dl = page.waitForEvent("download");
+  await page.getByTitle("Exportera Excel", { exact: true }).click();
+  const file = await dl;
+  const buffer = await (
+    await import("node:fs/promises")
+  ).readFile((await file.path())!);
+  page.on("dialog", (d) => d.accept());
+  await page.reload();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "prov.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer,
+    });
+  await click("Importera");
+  await expect(page.locator(".phase").nth(1)).toContainText("2027-01-15");
+  await click("Faser");
+  await page.getByLabel("Start för nästa fas").selectOption("Nästa arbetsdag");
+  await expect(starts.nth(1)).toHaveValue("2027-01-18");
+});
+test("stapelval, massredigering, ångra, PDF offline och jämförelse", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1500, height: 890 });
+  await page.goto("./");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.reload();
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await page.locator("input[type=file]").setInputFiles("/tmp/check.xlsx");
+  await click("Importera");
+  await click("Stapeltext");
+  await page.getByLabel("Aktiviteter Startdatum").check();
+  await page.getByLabel("Aktiviteter Slutdatum").check();
+  await click("Visa i Gantt");
+  await expect(page.locator('[data-id="A"] .barCaption')).toContainText(
+    "Åsa · 2027-01-04 · 2027-01-06",
+  );
+  await page.locator(".projectBar").click();
+  await page.getByLabel("Projekt Resurser").check();
+  await click("Visa i Gantt");
+  await page.locator(".projectTrack .barCaption").click();
+  await expect(page.getByRole("dialog")).toContainText("Åsa");
+  await click("Klar");
+  await click("Massredigera");
+  await click("Markera alla (4)");
+  await page
+    .getByRole("dialog")
+    .getByLabel("Ansvarig", { exact: true })
+    .check();
+  await page.getByLabel("Ny ansvarig").fill("Linnea");
+  await click("Granska ändringar");
+  await click("Tillämpa på 4");
+  await expect(page.getByLabel("Ansvarig D")).toHaveValue("Linnea");
+  await click("Ångra");
+  await expect(page.getByLabel("Ansvarig D")).toHaveValue("");
+  await click("Gör om");
+  await click("PDF");
+  await click("Ändra fält");
+  await page.getByLabel("Aktiviteter Beskrivning").check();
+  await click("Tillbaka till PDF");
+  const dl = page.waitForEvent("download");
+  await click("Ladda ner PDF");
+  const bytes = await (
+    await import("node:fs/promises")
+  ).readFile((await (await dl).path())!);
+  expect(bytes.subarray(0, 4).toString()).toBe("%PDF");
+  await page.getByTitle("Import och export").click();
+  await click("Jämför projektfiler");
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .locator("input[type=file]")
+    .nth(1)
+    .setInputFiles("/tmp/check.xlsx");
+  await expect(dialog.getByText("4 skillnader")).toBeVisible();
+  await dialog
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles("/tmp/check.xlsx");
+  await expect(dialog.getByText("0 skillnader")).toBeVisible();
+  await click("Klar");
+  await page.getByTitle("Gantt-schema").click();
+  await expect(page.getByLabel("Ansvarig D")).toHaveValue("Linnea");
+});
+for (const profile of ["iPhone 13", "iPad (gen 11) landscape", "Pixel 7"]) {
+  test(
+    "pekskärm och filretur " + profile,
+    async ({ browser, browserName, baseURL }) => {
+      test.skip(
+        browserName === "firefox",
+        "Playwright Firefox saknar mobilprofil",
+      );
+      const ctx = await browser.newContext({
+        ...devices[profile],
+        locale: "sv-SE",
+      });
+      try {
+        const page = await ctx.newPage();
+        const errors: string[] = [];
+        page.on("pageerror", (err) => errors.push(err.message));
+        page.on("dialog", (d) => d.accept());
+        await page.goto(baseURL!);
+        await page.evaluate(async () => {
+          await navigator.serviceWorker.ready;
+        });
+        await ctx.setOffline(true);
+        await page.reload();
+        const input = page.locator("input[type=file]");
+        const tap = (name: string) =>
+          page
+            .getByRole("button", { name, exact: true })
+            .first()
+            .tap({ timeout: 8000 });
+        await input.setInputFiles("/tmp/check.xlsx");
+        await tap("Importera");
+        await tap("Stapeltext");
+        await page.getByLabel("Aktiviteter Startdatum").check();
+        await page.screenshot({ path: "/tmp/px-labels-" + profile + ".png" });
+        await tap("Visa i Gantt");
+        await page.locator('[data-id="A"] .bar').tap();
+        const percent = page.locator("article").getByLabel("Procent");
+        await percent.fill("41");
+        await tap("Tillämpa");
+        const dl = page.waitForEvent("download", { timeout: 15000 });
+        await page.getByTitle("Exportera Excel", { exact: true }).tap();
+        const file = await dl;
+        await page.reload();
+        await input.setInputFiles({
+          name: "arbete.xlsx",
+          mimeType:
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          buffer: await (
+            await import("node:fs/promises")
+          ).readFile((await file.path())!),
+        });
+        await tap("Importera");
+        await page.locator('[data-id="A"] .bar').tap();
+        await expect(percent).toHaveValue("41");
+        await page.getByTitle("Stäng", { exact: true }).tap();
+        await tap("PDF");
+        const pdf = page.waitForEvent("download");
+        await tap("Ladda ner PDF");
+        expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);
+        expect(errors).toEqual([]);
+      } finally {
+        await ctx.close();
+      }
+    },
+  );
+}

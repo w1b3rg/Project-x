@@ -4,7 +4,28 @@ Kör npm ci, npm run lint, npm test, npm run build och npm run e2e i den ordning
 
 ## Lokalt produktionsbygge
 
-Sex Vitest-grupper och nio Playwright-fall i Chromium passerade. Strict TypeScript och ESLint passerade.
+### Version 0.2.0
+
+Strict TypeScript, ESLint, 12 Vitest-grupper och produktionsbygge passerade. npm audit --omit=dev rapporterade 0 kända sårbarheter. Vite lämnar storleksvarningar för Excel-worker och PDF-biblioteket. Båda är separata paket som ingår i offlinehämtningen.
+
+| Lokal webbläsare | Godkända | Överhoppade |
+| --- | ---: | --- |
+| Chromium | 14 | 0 |
+| Microsoft Edge 159 för Linux | 14 | 0 |
+| Playwright WebKit | 13 | Nypgest via Chromium DevTools Protocol |
+| Playwright Firefox | 10 | CDP och tre mobilprofiler |
+
+Kör med ENGINE=firefox eller ENGINE=webkit och installerad Playwright-motor. För Edge används ENGINE=edge och vid behov EDGE_PATH. CI använder Chromium. WebKit är en separat motor i testmiljön. Resultaten gäller de körda flödena på Linux. Fysisk iPhone, iPad, Android, Safari, Windows, macOS och direkt prov i Microsoft Excel återstår.
+
+- Fasguiden kontrollerades från 2027-01-01. Preliminärt slut 5 januari gav start för fas 2 samma dag. Projektstart ändrades till 4 januari och nästa fas flyttades till den 6:e. Fem aktivitetsdagar ersatte den preliminära längden och flyttade nästa fas till den 8:e. Efter flytt av projektstart till den 11:e, manuell gräns och återställning var övergången den 15:e. Även statusdatum, export, återimport och byte till nästa arbetsdag (18 januari) kontrollerades.
+- Stapeltexter med datum och resurs, öppning av full text, samtidig ändring av fyra aktiviteter med ångra/gör om, PDF med ändrat fältval offline och jämförelse med respektive utan skillnader. Flersidig PDF med svenska tecken återlästes. Första sidan renderades för visuell kontroll.
+- Emulerade iPhone 13, iPad generation 11 i liggande läge och Pixel 7 i Chromium, Edge och WebKit. Offlineöppning, pekredigering, ändring av stapeltext, export, omladdning, återöppning med kontroll av färdiggrad och PDF-hämtning. Filinmatningen använder Playwright.
+- Separat prov av operativsystemets filväljare med en syntetisk kopia i ett isolerat grafiskt Linux-skrivbord. Edge öppnade filen med showOpenFilePicker. Namnet på en aktivitet ändrades, Spara i befintlig fil valdes, överskrivning och webbläsarens skrivbehörighet bekräftades. Appen läste tillbaka byten och visade Sparad i vald fil. Värdet i Aktiviteter B2 kontrollerades med openpyxl och Calamine. Ingen systemdialog har testats på telefon.
+- De två läsarna gav samma värden för alla celler i fyra testböcker, inklusive stor plan, konverterad äldre fil och överskriven fil. Alla elva blad hade filter och fryst rubrik. En fil exporterad från föregående app öppnades med Nästa arbetsdag. Export till format 2 och ny jämförelse gav noll skillnader. Validering testades även med formler i indata, omordnade faser, ogiltig fasövergång och ogiltiga värden på specifika celladresser.
+- PWA-installation, start och avinstallation via CDP passerade i en separat tillfällig Chromium-profil. I privata testkontexter blockerar Chromium installation. Inga projektfiler fanns i resurslistan eller byggresultatet.
+- En körning med 1 000 aktiviteter i Chromium gav 2 846 ms för lastning inklusive filval, 141 ms för zoomval och 107 ms för rullning fram till verifierad rad. Mätningarna innehåller Playwright- och DOM-väntetider och avser inte bildfrekvens.
+
+### Tidigare och återkommande kontroller
 
 - Test 1–5. Referensplanen ger 4–6, 4–5, 7–8 och 11–12 januari 2027, glapp 0/3/0/0. Fem dagar för A ger slut 14 januari med oförändrad basplan. Ledigt 6 januari ger slut 13 januari. Fyra länktyper, förskjutningar, borttagning, cykel, skottdag, extra arbetsdag, parallell kritisk väg och tom fas ingår.
 - Test 6–7. ExcelJS återläsning jämför hela modellen. openpyxl öppnade den syntetiska arbetsboken och identifierade elva blad med filter och frysta rubriker. ID 001 var text. Datum, Åsa och kommentar med likhetstecken och radbrytning bevarades. Testade ogiltiga filer, version, blad, rubriker, ID, datum och länkar. Trasig import lämnar öppet projekt intakt.
@@ -14,14 +35,4 @@ Sex Vitest-grupper och nio Playwright-fall i Chromium passerade. Strict TypeScri
 - Test 11. Sökte efter kontrollvärde i URL, webblagring, databasnamn, cacheinnehåll, webbkonsol, anropsadresser, anropskroppar och dist. Inga träffar. Ingen fullständig säkerhetsrevision.
 - Användarresa. Guide, fas, aktivitet, ångra/gör om, zoom, redigera via stapel, färdiggrad, basplan, nedladdning och återöppning. Testade även att avbryta och godkänna omplanering.
 
-Kvar för verifiering är bland annat fysisk mobil, Safari, Edge, installation från systemmeny, skrivning via operativsystemets filväljare och Microsoft Excel. Lokala testresultat säger inget om Pages-status.
-
-## Kompletterande granskning
-
-- Playwright Firefox 1 440 px körde användarresan med basplan mot den lokala förhandsservern. WebKit 390 px körde användarresan offline. Båda passerade. WebKit kördes med isolerade Debian-bibliotek. Emuleringen verifierar inte iOS filväljare eller verklig pekinmatning.
-- För att välja annan installerad Playwright-motor, ange ENGINE=firefox eller ENGINE=webkit. Projektets CI kör Chromium.
-- Musflödet omfattar flytt, vänsterkant med bibehållet slut, procenthandtag, högerkant, länkskapande, ångra och filter med dold länk. Återstår att verifiera separat bland annat uppdatering under längre redigering och överskrivning med File System Access API.
-- npm audit --omit=dev rapporterade 0 kända sårbarheter. Det utesluter inte fel i paketerade bibliotek eller specialkonstruerade arbetsböcker.
-- I slutkörningen med 1 000 aktiviteter mättes 4 374 ms för laddning inklusive filval, 304 ms för zoomval och 781 ms för rullning fram till verifierad rad. Mätningarna innehåller Playwright- och DOM-väntetider och avser inte bildfrekvens.
-- Extra test med emulerad pekskärm i Chromium öppnade en Gantt-stapel med tryck, uppdaterade procent, sökte via resurs och kontrollerade manifest samt nypzoom. Första nypgesten återställdes av dubbla händelser. Zoom utgår nu från gestens ursprungsavstånd och testet passerade.
-- I separat temporär Chromium-profil gav Page.getInstallabilityErrors inga fel. PWA.install, PWA.launch och PWA.uninstall passerade via Chrome DevTools Protocol mot localhost. Ingen fysisk enhet eller manuell butiksinstallation användes.
+- Musflödet omfattar flytt, vänsterkant med bibehållet slut, procenthandtag, högerkant, länkskapande, ångra och filter med dold länk. En tidigare bugg i nypzoom åtgärdades genom att mäta från gestens första avstånd.

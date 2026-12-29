@@ -1,5 +1,8 @@
+import { ui, term, locale } from "./locales";
+import { barText, type LabelOptions } from "./bars";
 import {
   useState,
+  useMemo,
   useRef,
   useLayoutEffect,
   useEffect,
@@ -10,6 +13,9 @@ import {
   Minus,
   Filter,
   Columns3,
+  Tags,
+  ListChecks,
+  FileDown,
   ChevronDown,
   ChevronRight,
   Scan,
@@ -72,6 +78,11 @@ const columns = [
 const levels = [1, 3, 7, 17, 38],
   names = ["År", "Kvartal", "Månad", "Vecka", "Dag"];
 type Props = {
+  labels: LabelOptions;
+  readCaption: (text: string) => void;
+  configure: () => void;
+  bulk: (ids: string[]) => void;
+  pdf: () => void;
   p: Plan;
   s: Schedule;
   commit: (p: Plan) => void;
@@ -84,6 +95,11 @@ type Props = {
   select: (id: string) => void;
 };
 export function Gantt({
+  labels,
+  configure,
+  readCaption,
+  bulk,
+  pdf,
   p,
   s,
   commit,
@@ -137,6 +153,7 @@ export function Gantt({
     Math.max(
       day(range || s.end),
       day(s.end),
+      ...s.phases.map((f) => day(f.end)),
       day(P.Måldatum || s.end),
       ...p.Basplan.filter((b) => b.Slut).map((b) => day(b.Slut)),
     ) + 5;
@@ -160,7 +177,13 @@ export function Gantt({
           compact ? total : Math.max(Math.min(250, total), fitWidth),
         ),
     view = Math.max(100, size[0] - left),
-    wide = table ? 0 : Math.max(view, (end - start) * zoom);
+    wide = table
+      ? 0
+      : Math.max(
+          view,
+          (end - start) * zoom +
+            (Object.values(labels).some((l) => l.length) ? 265 : 0),
+        );
   const x = (date: string) => (day(date) - start) * zoom;
   const center = (d: number) => {
     if (box.current) box.current.scrollLeft = (d - start) * zoom - view / 2;
@@ -264,7 +287,7 @@ export function Gantt({
     if (sort)
       list.sort(
         (a, b) =>
-          String(value(a, sort)).localeCompare(String(value(b, sort)), "sv", {
+          String(value(a, sort)).localeCompare(String(value(b, sort)), locale, {
             numeric: true,
           }) * (rev ? -1 : 1),
       );
@@ -278,7 +301,7 @@ export function Gantt({
     const draft = structuredClone(p),
       t = draft.Aktiviteter.find((t) => t.ID === a.ID)!;
     if ((k === "Dagar" || k === "Procent") && !v.trim()) {
-      alert("Ange ett tal");
+      alert(ui.talSaknas);
       return;
     }
     if (k === "Slut") {
@@ -290,7 +313,7 @@ export function Gantt({
         v >= "2200" ||
         !s.cal.work(day(v))
       ) {
-        alert("Ange en giltig arbetsdag från aktivitetens start, ÅÅÅÅ-MM-DD");
+        alert(ui.angeEnGiltigArbetsdagFrånAktivitetensStart);
         return;
       }
       if (t.Dagar) t.Dagar = s.cal.diff(v, a.start) + 1;
@@ -322,7 +345,7 @@ export function Gantt({
           ?.getAttribute("data-id");
         if (!target || target === a.ID) {
           draft = undefined;
-          D({ s, text: "Dra till en annan aktivitet" });
+          D({ s, text: ui.draTillEnAnnanAktivitet });
           return;
         }
         draft.Beroenden.push({ ...link(), Från: a.ID, Till: target });
@@ -352,7 +375,7 @@ export function Gantt({
           b = next.get(a.ID);
         if (t.Start && b.start > t.Start && (!mode || mode === "left")) {
           draft = undefined;
-          D({ s, text: "Start begränsad av " + b.reason });
+          D({ s, text: ui.startBegränsadAv + b.reason });
           return;
         }
         const changed = next.list.filter(
@@ -370,14 +393,14 @@ export function Gantt({
             b.end +
             " (" +
             s.cal.diff(b.start, a.start) +
-            " d) · " +
+            ui.ändringDagar +
             b.Procent +
-            "% · Berör " +
+            ui.berör +
             (changed
               .map((r) => r.Aktivitet)
               .slice(0, 5)
-              .join(", ") || "inga andra") +
-            " · Slut " +
+              .join(", ") || ui.ingaAndra) +
+            ui.slut +
             next.end,
         });
       } catch (err) {
@@ -429,11 +452,11 @@ export function Gantt({
         ticks.push(
           <span key={i} style={{ left: i * zoom }}>
             {zoom >= 12
-              ? "v." + week(n) + " · "
+              ? ui.v + week(n) + " · "
               : zoom >= 2 && zoom < 4
-                ? "K" + (Math.floor((month - 1) / 3) + 1) + " · "
+                ? ui.k + (Math.floor((month - 1) / 3) + 1) + " · "
                 : ""}
-            {new Date(d).toLocaleDateString("sv-SE", {
+            {new Date(d).toLocaleDateString(locale, {
               month: zoom >= 4 ? "short" : undefined,
               year: "numeric",
               timeZone: "UTC",
@@ -454,23 +477,58 @@ export function Gantt({
     marginLeft: table ? 0 : -Math.min(offset, total - left),
   };
   const render = preview?.s || s;
+  const label = useMemo(() => barText(p, render, labels), [p, render, labels]);
+  const projectWidth = Math.max(9, x(render.end) - x(P.Projektstart) + zoom);
+  const editable = rows.filter((r): r is Row => "Aktivitet" in r);
+  const barLabel = (text: string, after: number) =>
+    text && (
+      <button
+        onClick={() => readCaption(text)}
+        className="barCaption"
+        style={{
+          left: after + 15,
+          maxWidth: Math.min(300, Math.max(30, wide - after - 16)),
+        }}
+        title={text}
+      >
+        {text}
+      </button>
+    );
   return (
     <>
       <div className="tools">
         <button className="primary" onClick={() => open()}>
-          <Plus /> Ny aktivitet
+          <Plus /> {ui.nyAktivitet}
         </button>
-        <button onClick={settings}>Faser</button>
+        <button onClick={settings}>{ui.faserKnapp}</button>
+        {!table && (
+          <button title={ui.textVidStaplar} onClick={configure}>
+            <Tags /> {ui.stapeltext}
+          </button>
+        )}
+        <button
+          title={ui.massredigera}
+          disabled={!editable.length}
+          onClick={() => bulk(editable.map((t) => t.ID))}
+        >
+          <ListChecks /> {ui.massredigera}
+        </button>
+        <button title={ui.exporteraPDF} onClick={pdf}>
+          <FileDown /> {ui.pdf}
+        </button>
         <label className="search">
           <Search />
           <input
-            placeholder="Sök aktivitet"
+            placeholder={ui.sökAktivitet}
             value={q}
-            onChange={(e) => Q(e.target.value)}
+            onChange={(e) => {
+              Q(e.target.value);
+              box.current!.scrollTop = 0;
+            }}
           />
         </label>
         <select
-          aria-label="Snabbfilter"
+          aria-label={ui.snabbfilter}
           value={filter}
           onChange={(e) => {
             setFilter(e.target.value);
@@ -478,17 +536,19 @@ export function Gantt({
           }}
         >
           {options.map((x) => (
-            <option key={x}>{x}</option>
+            <option key={x} value={x}>
+              {term(x)}
+            </option>
           ))}
         </select>
         <button
-          title="Filter"
+          title={ui.filter}
           className={filters || Object.values(by).some(Boolean) ? "active" : ""}
           onClick={() => F(!filters)}
         >
           <Filter />
         </button>
-        <button title="Kolumner" onClick={() => C(!cols)}>
+        <button title={ui.kolumner} onClick={() => C(!cols)}>
           <Columns3 />
         </button>
         {!table && (
@@ -497,42 +557,44 @@ export function Gantt({
               className={critical ? "active" : ""}
               onClick={() => K(!critical)}
             >
-              Kritisk linje
+              {ui.kritiskLinje}
             </button>
             {p.Basplan.length > 0 && (
               <button
                 className={baseline ? "active" : ""}
                 onClick={() => A(!baseline)}
               >
-                Basplan
+                {ui.basplan}
               </button>
             )}
-            <button title="Zooma ut" onClick={() => change(zoom / 1.5)}>
+            <button title={ui.zoomaUt} onClick={() => change(zoom / 1.5)}>
               <Minus />
             </button>
             <select
-              aria-label="Zoom"
+              aria-label={ui.zoom}
               value={zoom}
               onChange={(e) => change(+e.target.value)}
             >
-              {!levels.includes(zoom) && <option value={zoom}>Anpassad</option>}
+              {!levels.includes(zoom) && (
+                <option value={zoom}>{ui.anpassad}</option>
+              )}
               {names.map((n, i) => (
                 <option key={n} value={levels[i]}>
-                  {n}
+                  {term(n)}
                 </option>
               ))}
             </select>
-            <button title="Zooma in" onClick={() => change(zoom * 1.5)}>
+            <button title={ui.zoomaIn} onClick={() => change(zoom * 1.5)}>
               <Plus />
             </button>
             <button
-              title="Visa hela projektet"
+              title={ui.visaHelaProjektet}
               onClick={() => change(view / (end - start))}
             >
               <Scan />
             </button>
             <select
-              aria-label="Gå till"
+              aria-label={ui.gåTill}
               value=""
               onChange={(e) => {
                 const d = day(e.target.value);
@@ -543,7 +605,7 @@ export function Gantt({
               }}
             >
               <option value="" disabled>
-                Gå till
+                {ui.gåTill}
               </option>
               {["Idag", "Start", "Slut", "Vald aktivitet"].map((v, i) => (
                 <option
@@ -553,7 +615,7 @@ export function Gantt({
                     [today(), P.Projektstart, s.end, s.get(selected)?.start][i]
                   }
                 >
-                  {v}
+                  {term(v)}
                 </option>
               ))}
             </select>
@@ -565,7 +627,7 @@ export function Gantt({
           {["Fas", "Ansvarig", "Prioritet", "Status", "Från", "Till"].map(
             (k) => (
               <label key={k}>
-                {k}
+                {term(k)}
                 {k === "Från" || k === "Till" ? (
                   <input
                     type="date"
@@ -577,14 +639,16 @@ export function Gantt({
                     value={by[k] || ""}
                     onChange={(e) => B({ ...by, [k]: e.target.value })}
                   >
-                    <option value="">Alla</option>
+                    <option value="">{ui.alla}</option>
                     {[...new Set(s.list.map((a) => String(value(a, k))))]
                       .filter(Boolean)
                       .map((v) => (
                         <option key={v} value={v}>
                           {k === "Fas"
                             ? p.Faser.find((f) => f.ID === v)?.Fasnamn
-                            : v}
+                            : k === "Status" || k === "Prioritet"
+                              ? term(v)
+                              : v}
                         </option>
                       ))}
                   </select>
@@ -599,7 +663,7 @@ export function Gantt({
               setFilter("Alla");
             }}
           >
-            Rensa
+            {ui.rensa}
           </button>
         </div>
       )}
@@ -619,9 +683,9 @@ export function Gantt({
                   )
                 }
               />
-              {k}
+              {term(k)}
               <input
-                aria-label={k + " bredd"}
+                aria-label={term(k) + ui.bredd}
                 type="range"
                 min="40"
                 max="360"
@@ -664,7 +728,7 @@ export function Gantt({
                       S(k);
                     }}
                   >
-                    {k}
+                    {term(k)}
                     {sort === k ? (rev ? " ↓" : " ↑") : ""}
                   </button>
                 ))}
@@ -672,9 +736,28 @@ export function Gantt({
             </div>
             <div className="ticks">{ticks}</div>
           </div>
+          {!table && (
+            <div className="projectTrack">
+              <div className="fixedcells" style={{ width: left }}>
+                <strong>{P.Projektnamn}</strong>
+              </div>
+              <div className="track" style={{ width: wide }}>
+                <button
+                  title={ui.textVidStaplar}
+                  onClick={configure}
+                  className="projectBar"
+                  style={{ left: x(P.Projektstart), width: projectWidth }}
+                />
+                {barLabel(label(), x(P.Projektstart) + projectWidth)}
+              </div>
+            </div>
+          )}
           <div
             style={{
-              height: Math.max(size[1] - 50, (rows.length + 1) * h),
+              height: Math.max(
+                size[1] - (table ? 50 : 88),
+                (rows.length + 1) * h,
+              ),
               position: "relative",
             }}
           >
@@ -698,9 +781,12 @@ export function Gantt({
                       <b
                         key={i}
                         title={
-                          ["Projektstart", "Måldatum", "Projektslut", "Idag"][
-                            i
-                          ] +
+                          [
+                            "Projektstart",
+                            "Måldatum",
+                            "Projektslut",
+                            "Idag",
+                          ].map(term)[i] +
                           " " +
                           d
                         }
@@ -763,7 +849,7 @@ export function Gantt({
                       >
                         <title>
                           {a.Aktivitet} → {t.Aktivitet} · {b.Typ}{" "}
-                          {b.Förskjutning} · Redigera
+                          {b.Förskjutning} {ui.redigera}
                         </title>
                       </path>
                     );
@@ -776,8 +862,10 @@ export function Gantt({
                 a = "Aktivitet" in obj ? obj : null,
                 f = "list" in obj ? obj : null,
                 r = a ? render.get(a.ID) : null;
-              const begin = r?.start || obj.start,
-                finish = r?.end || obj.end,
+              const current =
+                r || render.phases.find((t) => t.ID === obj.ID) || obj;
+              const begin = current.start,
+                finish = current.end,
                 base = s.base.get(obj.ID),
                 missing =
                   a &&
@@ -837,17 +925,27 @@ export function Gantt({
                             {k === "Nr" ? (
                               i + 1
                             ) : k === "Aktivitet" && f ? (
-                              <button
-                                style={{ borderLeft: "4px solid " + f.Färg }}
-                                onClick={toggle}
-                              >
-                                {hidden.includes(f.ID) ? (
-                                  <ChevronRight />
-                                ) : (
-                                  <ChevronDown />
-                                )}
-                                {f.Fasnamn} ({f.list.length})
-                              </button>
+                              <>
+                                <button
+                                  className="phaseName"
+                                  style={{ borderLeft: "4px solid " + f.Färg }}
+                                  onClick={toggle}
+                                >
+                                  {hidden.includes(f.ID) ? (
+                                    <ChevronRight />
+                                  ) : (
+                                    <ChevronDown />
+                                  )}
+                                  {f.Fasnamn} ({f.list.length})
+                                </button>
+                                <button
+                                  className="inPhase"
+                                  onClick={() => open(undefined, f.ID)}
+                                  title={ui.läggTillI + f.Fasnamn}
+                                >
+                                  <Plus />
+                                </button>
+                              </>
                             ) : a &&
                               [
                                 "Aktivitet",
@@ -863,8 +961,8 @@ export function Gantt({
                                     className={a.late ? "danger" : ""}
                                     title={
                                       missing
-                                        ? "Dold koppling · Öppna aktivitet"
-                                        : "Öppna aktivitet"
+                                        ? ui.doldKopplingÖppnaAktivitet
+                                        : ui.öppnaAktivitet
                                     }
                                     onClick={() => open(a.ID)}
                                   >
@@ -873,7 +971,7 @@ export function Gantt({
                                 )}
                                 <input
                                   key={String(v)}
-                                  aria-label={k + " " + a.Aktivitet}
+                                  aria-label={term(k) + " " + a.Aktivitet}
                                   defaultValue={v}
                                   onFocus={() => select(a.ID)}
                                   onKeyDown={(e) => {
@@ -895,9 +993,13 @@ export function Gantt({
                                 onChange={(e) => update(a, k, e.target.value)}
                               >
                                 {statuses.map((x) => (
-                                  <option key={x}>{x}</option>
+                                  <option key={x} value={x}>
+                                    {term(x)}
+                                  </option>
                                 ))}
                               </select>
+                            ) : k === "Prioritet" && v ? (
+                              term(v)
                             ) : (
                               v
                             )}
@@ -927,7 +1029,7 @@ export function Gantt({
                           );
                       }}
                     >
-                      {begin && (
+                      {begin && (!f || f.days > 0) && (
                         <button
                           title={
                             (a?.Aktivitet || f?.Fasnamn) +
@@ -959,21 +1061,39 @@ export function Gantt({
                           {r && r.Dagar > 0 && (
                             <>
                               <i style={{ width: r.Procent + "%" }} />
-                              <b data-mode="left" title="Justera start" />
-                              <b data-mode="right" title="Ändra längd" />
+                              <b data-mode="left" title={ui.justeraStart} />
+                              <b data-mode="right" title={ui.ändraLängd} />
                               <b
                                 data-mode="percent"
-                                title="Färdiggrad"
+                                title={ui.färdiggrad}
                                 style={{ left: r.Procent + "%" }}
                               />
                               <b
                                 data-mode="link"
-                                title="Dra till efterföljare"
+                                title={ui.draTillEfterföljare}
                               />
                             </>
                           )}
                         </button>
                       )}
+                      {f && !f.days && (
+                        <button
+                          className="emptyPhase"
+                          style={{ left: x(begin) }}
+                          title={ui.startdatumTips + begin}
+                          onClick={() => open(undefined, f.ID)}
+                        >
+                          {ui.läggTillAktivitet}
+                        </button>
+                      )}
+                      {(!f || f.days > 0) &&
+                        barLabel(
+                          label(current),
+                          x(begin) +
+                            (!a?.Dagar && a
+                              ? 15
+                              : Math.max(8, x(finish) - x(begin) + zoom)),
+                        )}
                       {baseline && base?.Start && (
                         <div
                           className="baseline"
@@ -997,12 +1117,29 @@ export function Gantt({
                 zIndex: 3,
               }}
             />
+            {!rows.length && s.list.length > 0 && (
+              <div className="emptyFilter" style={{ width: left }}>
+                {ui.ingaTräffar}{" "}
+                <button
+                  onClick={() => {
+                    B({});
+                    Q("");
+                    setFilter("Alla");
+                    H([]);
+                  }}
+                >
+                  {ui.rensaFilter}
+                </button>
+              </div>
+            )}
             <button
               className="newrow"
-              style={{ top: rows.length * h }}
+              style={{
+                top: rows.length * h + (!rows.length && s.list.length ? 55 : 0),
+              }}
               onClick={() => open()}
             >
-              + Ny aktivitet
+              {ui.läggTillRad}
             </button>
           </div>
         </div>
@@ -1015,14 +1152,14 @@ export function Gantt({
         >
           <div className="popup" style={{ left: menu.x, top: menu.y }}>
             <button onClick={() => open(undefined, menu.f)}>
-              Ny aktivitet
+              {ui.nyAktivitet}
             </button>
             {menu.a && (
               <button onClick={() => open(menu.a!.ID)}>
-                Redigera aktivitet
+                {ui.redigeraAktivitet}
               </button>
             )}
-            <button onClick={settings}>Hantera faser</button>
+            <button onClick={settings}>{ui.hanteraFaser}</button>
           </div>
         </div>
       )}
@@ -1031,7 +1168,7 @@ export function Gantt({
         <div className="tools bottom">
           {total > left && (
             <label>
-              Tabell
+              {ui.tabell}
               <input
                 type="range"
                 min="0"
@@ -1042,7 +1179,7 @@ export function Gantt({
             </label>
           )}
           <label>
-            Delning
+            {ui.delning}
             <input
               type="range"
               min="20"
@@ -1052,7 +1189,7 @@ export function Gantt({
             />
           </label>
           <label>
-            Zoom
+            {ui.zoom}
             <input
               type="range"
               min="1"
@@ -1062,8 +1199,9 @@ export function Gantt({
             />
           </label>
           <span>
-            ◆ Milstolpe　·　<span style={{ color: "#e95160" }}>│ Idag</span>
-            　·　Slut {s.end}
+            {ui.milstolpeSymbol}
+            <span style={{ color: "#e95160" }}>{ui.idag}</span>
+            {ui.slutLegend} {s.end}
           </span>
         </div>
       )}

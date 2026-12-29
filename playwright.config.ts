@@ -11,9 +11,14 @@ export default defineConfig({
           : "chromium",
     baseURL: process.env.LIVE || "http://localhost:4173/",
     launchOptions:
-      process.env.CI || process.env.ENGINE
-        ? {}
-        : { executablePath: "/usr/bin/chromium" },
+      process.env.ENGINE === "edge"
+        ? {
+            executablePath:
+              process.env.EDGE_PATH ?? "/opt/microsoft/msedge/msedge",
+          }
+        : process.env.CI || process.env.ENGINE
+          ? {}
+          : { executablePath: "/usr/bin/chromium" },
   },
   webServer: process.env.LIVE
     ? undefined

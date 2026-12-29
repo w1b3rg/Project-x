@@ -1,4 +1,6 @@
+import { ui } from "./locales";
 import {
+  GitCompare,
   Plus,
   FolderOpen,
   Download,
@@ -8,13 +10,17 @@ import {
   BookOpen,
 } from "lucide-react";
 export function Home({
+  compare,
   create,
   load,
+  browse,
   template,
   help,
 }: {
+  compare: () => void;
   create: () => void;
   load: () => void;
+  browse: () => void;
   template: () => void;
   help: () => void;
 }) {
@@ -80,42 +86,42 @@ export function Home({
             </svg>
           </div>
           <div className="intro">
-            <div className="eyebrow">PROJEKTPLANERING</div>
-            <h1>Välkommen till Project X</h1>
-            <p>
-              Planera aktiviteter, koppla beroenden och följ projektets framsteg
-              i ett interaktivt Gantt-schema.
-            </p>
+            <div className="eyebrow">{ui.hemsidaRubrik}</div>
+            <h1>{ui.välkommenTillProjectX}</h1>
+            <p>{ui.planeraAktiviteterKopplaBeroendenOchFöljProjektets}</p>
             <div className="actions">
               <button className="primary" onClick={create}>
-                <Plus /> Skapa nytt projekt
+                <Plus /> {ui.skapaNyttProjekt}
               </button>
               <button onClick={load}>
-                <FolderOpen /> Öppna Excel-fil
+                <FolderOpen /> {ui.öppnaExcelFil}
               </button>
             </div>
           </div>
         </section>
-        <button className="drop" onClick={load}>
+        <button className="drop" onClick={browse}>
           <FileSpreadsheet />
           <span>
-            <strong>Släpp din Excel-fil här</strong>
-            <small>eller välj en .xlsx-fil från din enhet</small>
+            <strong>{ui.släppDinExcelFilHär}</strong>
+            <small>{ui.ellerVäljEnXlsxFilFrånDin}</small>
           </span>
         </button>
         <div className="links">
           <button onClick={template}>
-            <Download /> Ladda ner tom Excel-mall
+            <Download /> {ui.laddaNerTomExcelMall}
+            <ArrowRight />
+          </button>
+          <button onClick={compare}>
+            <GitCompare /> {ui.jämförProjektfiler}
             <ArrowRight />
           </button>
           <button onClick={help}>
-            <BookOpen /> Hjälp och instruktioner
+            <BookOpen /> {ui.hjälpOchInstruktioner}
             <ArrowRight />
           </button>
         </div>
         <p className="privacy">
-          <ShieldCheck /> Projektdata stannar på din enhet. Exportera till Excel
-          innan du stänger appen.
+          <ShieldCheck /> {ui.projektdataStannarPåDinEnhetExporteraTill}
         </p>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 import Excel from "exceljs";
 function fixture() {
   const p = fresh();
+  p.Inställningar[0].Fasbyte = "Nästa arbetsdag";
   Object.assign(p.Projekt[0], {
     Projektstart: "2027-01-04",
     Måldatum: "2027-01-12",
@@ -90,7 +91,7 @@ test("xlsx", async () => {
   writeFileSync("/tmp/check.xlsx", new Uint8Array(buf));
   expect(await read(buf)).toEqual(p);
   for (const [sheet, cell, v] of [
-    ["Projekt", "B2", "2"],
+    ["Projekt", "B2", "99"],
     ["Aktiviteter", "A1", "Fel"],
     ["Aktiviteter", "A2", "B"],
     ["Aktiviteter", "A2", ""],
@@ -189,4 +190,157 @@ test("ogiltiga länkar, procent och datum", () => {
   expect(() => schedule(p)).toThrow(/cirkeln/);
   p.Projekt[0].Projektstart = "2027-02-29";
   expect(() => schedule(p)).toThrow(/Projektstart/);
+});
+test("automatisk fasstart, preliminär längd, kalender och byte av regel", async () => {
+  const p = fresh();
+  Object.assign(p.Projekt[0], {
+    Projektnamn: "Test",
+    Projektstart: "2027-01-01",
+  });
+  p.Faser = ["A", "B", "C"].map((Fasnamn, i) => ({
+    ...phase(),
+    Fasnamn,
+    Ordning: i + 1,
+  }));
+  expect(schedule(p).phases.map((f) => f.start)).toEqual(
+    Array(3).fill("2027-01-01"),
+  );
+  p.Faser[0].Plandagar = 3;
+  p.Faser[1].Plandagar = 2;
+  expect(schedule(p).phases.map((f) => f.start)).toEqual([
+    "2027-01-01",
+    "2027-01-05",
+    "2027-01-06",
+  ]);
+  p.Projekt[0].Projektstart = "2027-01-04";
+  expect(schedule(p).end).toBe("2027-01-07");
+  p.Aktiviteter = p.Faser.map((f, i) => ({
+    ...task(),
+    Aktivitet: f.Fasnamn,
+    Fas: f.ID,
+    Dagar: i + 1,
+  }));
+  const s = schedule(p);
+  expect(s.phases.map((f) => f.start)).toEqual([
+    "2027-01-04",
+    "2027-01-04",
+    "2027-01-05",
+  ]);
+  expect(s.list.map((a) => a.float)).toEqual([0, 0, 0]);
+  p.Aktiviteter[0].Dagar = 4;
+  expect(schedule(p).phases[1].start).toBe("2027-01-07");
+  expect(schedule(p).end).toBe("2027-01-12");
+  p.Inställningar[0].Fasbyte = "Nästa arbetsdag";
+  expect(schedule(p).end).toBe("2027-01-14");
+  expect(await read(await write(p))).toEqual(p);
+});
+test("gamla filer och feladresser efter sortering", async () => {
+  const p = fixture(),
+    w = new Excel.Workbook();
+  await w.xlsx.load(await write(p));
+  const f = w.getWorksheet("Faser")!;
+  w.getWorksheet("Projekt")!.getCell("B2").value = "1";
+  f.getCell("J1").value = null;
+  w.getWorksheet("Inställningar")!.getCell("C1").value = null;
+  expect(await read(await w.xlsx.writeBuffer())).toEqual(p);
+  f.getCell("C2").value = 2;
+  f.getCell("C3").value = 1;
+  f.getCell("F3").value = "gul";
+  await expect(read(await w.xlsx.writeBuffer())).rejects.toThrow("Faser · F3");
+  f.getCell("F3").value = "#765432";
+  w.getWorksheet("Beroenden")!.getCell("C2").value = "X";
+  await expect(read(await w.xlsx.writeBuffer())).rejects.toThrow(
+    "Beroenden · C2",
+  );
+});
+import { compare, batch } from "../src/changes";
+import { barText, defaults } from "../src/bars";
+import { makePdf } from "../src/pdf";
+import { readFileSync } from "node:fs";
+import { PDFDocument } from "pdf-lib";
+test("massredigera, resurs, text och jämföra utan att påverka gamla planen", () => {
+  const original = fixture(),
+    copy = structuredClone(original);
+  original.Resurser = [{ ...resource(), Namn: "Åsa" }];
+  const ids = new Set(["A", "B"]);
+  const { next, result } = batch(
+    original,
+    ids,
+    { Procent: 30, Dagar: 4 },
+    original.Resurser[0].ID,
+  );
+  expect(result.end).toBe("2027-01-13");
+  expect(original.Aktiviteter).toEqual(copy.Aktiviteter);
+  expect(barText(next, result, defaults)(result.get("A"))).toBe("A · Åsa");
+  const d = compare(original, next);
+  expect(d.same).toBe(true);
+  expect(d.changes.filter((x) => x.sheet === "Aktiviteter")).toHaveLength(4);
+  expect(d.changes.filter((x) => x.sheet === "Resurstilldelning")).toHaveLength(
+    2,
+  );
+  next.Aktiviteter.reverse();
+  expect(
+    compare(next, { ...next, Aktiviteter: [...next.Aktiviteter].reverse() })
+      .changes,
+  ).toEqual([]);
+  expect(() => batch(original, ids, { Procent: 150 })).toThrow();
+  expect(() => batch(original, ids, { Fas: "II" })).toThrow();
+  expect(compare(original, structuredClone(original)).changes).toEqual([]);
+});
+test("PDF flera sidor", async () => {
+  const p = fixture();
+  p.Aktiviteter.push(
+    ...Array.from({ length: 22 }, (_, i) => ({
+      ...task(),
+      Fas: "II",
+      Aktivitet: "Färdigställ ritning " + (i + 1),
+      Procent: 42,
+    })),
+  );
+  const buf = await makePdf(
+    p,
+    schedule(p),
+    defaults,
+    readFileSync("public/NotoSans-Regular.ttf"),
+  );
+  const doc = await PDFDocument.load(buf);
+  expect(doc.getPageCount()).toBe(3);
+  expect(doc.getTitle()).toBe("Övning");
+  writeFileSync("/tmp/px-proof.pdf", buf);
+}, 15000);
+import { sv } from "../src/locales/sv";
+import { schema, statuses, choices, exceptions } from "../src/model";
+import { labelFields } from "../src/bars";
+test("språkpaket har alla kolumner och val", () => {
+  for (const key of [
+    ...Object.keys(schema),
+    ...Object.values(schema).flatMap(Object.keys),
+    ...statuses,
+    ...Object.values(choices).flat(),
+    ...exceptions,
+    ...labelFields,
+  ]) {
+    expect(Object.hasOwn(sv.terms, key), key).toBe(true);
+  }
+  for (const v of Object.values(sv.ui)) expect(v.trim()).not.toBe("");
+});
+test("celladresser vid ogiltiga värden, länkar, formler och datum utanför planen", async () => {
+  const buf = await write(fixture());
+  for (const [sheet, cell, v] of [
+    ["Projekt", "G2", "2027-02-29"],
+    ["Aktiviteter", "B2", { formula: "1+2", result: 3 }],
+    ["Aktiviteter", "I2", 100000],
+    ["Aktiviteter", "L2", 130],
+    ["Aktiviteter", "C3", "saknas"],
+    ["Faser", "C3", 4],
+    ["Beroenden", "B2", "C"],
+    ["Inställningar", "C2", "fel"],
+  ] as const) {
+    const book = new Excel.Workbook();
+    await book.xlsx.load(buf);
+    book.getWorksheet(sheet)!.getCell(cell).value = v;
+    await expect(read(await book.xlsx.writeBuffer())).rejects.toThrow(
+      sheet + " · " + cell,
+    );
+  }
 });

@@ -2,7 +2,7 @@ export const id = () => crypto.randomUUID() as string;
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const project = () => ({
   ID: id(),
-  Format: "1",
+  Format: "2",
   Projektnamn: "",
   Projektnummer: "",
   Projektledare: "",
@@ -23,6 +23,7 @@ export const phase = () => ({
   Tidigast: "",
   Måldatum: "",
   Väntetid: 0,
+  Plandagar: 0,
   Kommentar: "",
 });
 export const task = () => ({
@@ -84,7 +85,11 @@ export const schema = {
     Dagar: 0,
     Skapad: "",
   },
-  Inställningar: { Arbetsdagar: "12345", Arbetstimmar: 8 },
+  Inställningar: {
+    Arbetsdagar: "12345",
+    Arbetstimmar: 8,
+    Fasbyte: "Samma dag",
+  },
 };
 export type Plan = { [K in keyof typeof schema]: (typeof schema)[K][] };
 export type Task = Plan["Aktiviteter"][number];
@@ -104,9 +109,10 @@ export const dates =
     " ",
   );
 export const statuses = ["Ej påbörjad", "Pågående", "Slutförd"];
-export const status = (a: Task) =>
+export const status = (a: Pick<Task, "Procent">) =>
   statuses[a.Procent === 100 ? 2 : a.Procent ? 1 : 0];
 export const choices: Record<string, string[]> = {
+  Fasbyte: ["Samma dag", "Nästa arbetsdag"],
   Typ: ["FS", "SS", "FF", "SF"],
   Prioritet: ["Låg", "Normal", "Hög"],
   Projektstatus: ["Planering", "Pågående", "Pausat", "Avslutat"],

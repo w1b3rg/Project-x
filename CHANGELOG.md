@@ -15,3 +15,12 @@
 - Datumförklaring och slutdatum i panelen, grafisk fördelning av status.
 - Ändrat versionsnamn för nya filer och klickbara beroendepilar.
 - Utökade tester för dragning, felaktiga fält och dolda beroenden.
+
+## 0.2.0
+
+- Automatiska datum i guide och inställningar, justerbar fasövergång, preliminär faslängd, liveberäkning och återställning av manuell start.
+- XLSX 2 med bakåtkompatibel läsning av format 1. Celladresser för valideringsfel och kontroll av filens innehåll efter direkt skrivning.
+- Projektstapel, valbara stapeltexter på tre nivåer, läsvy för lång text och knapp för ny aktivitet direkt i rätt fas.
+- Lokal PDF i liggande A4, granskning av massändringar, jämförelse mellan två Excel-filer eller mot den öppna planen.
+- Förklaring och återställning av statusdatum, navigering med tangentbord i dialoger och separat svenskt språkpaket.
+- Fler prov av automatisk omplanering, felfall, Edge, WebKit och emulerade pekskärmar.

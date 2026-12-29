@@ -1,3 +1,4 @@
+import { ui } from "./locales";
 import type { Plan } from "./model";
 function processFile<T>(data: Plan | ArrayBuffer) {
   return new Promise<T>((resolve, reject) => {
@@ -5,7 +6,7 @@ function processFile<T>(data: Plan | ArrayBuffer) {
       type: "module",
     });
     const timeout = setTimeout(
-      () => finish("Tidsgränsen för Excel överskreds"),
+      () => finish(ui.tidsgränsenFörExcelÖverskreds),
       60000,
     );
     function finish(error?: string, value?: T) {
@@ -15,7 +16,7 @@ function processFile<T>(data: Plan | ArrayBuffer) {
       else resolve(value!);
     }
     worker.onmessage = (e) => finish(e.data.error, e.data.value);
-    worker.onerror = () => finish("Kunde inte behandla Excel-filen");
+    worker.onerror = () => finish(ui.kundeInteBehandlaExcelFilen);
     worker.postMessage(data);
   });
 }
