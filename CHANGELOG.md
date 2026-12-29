@@ -30,3 +30,9 @@
 - Interaktiv svensk videoguide i Hjälp. Nio kapitel, valfri textning, justerbar hastighet, 46 klickbara steg och en övningsfråga per kapitel.
 - Uppspelning och kapitelhopp offline. Den korta hjälpen i text finns kvar under spelaren.
 - Första uppspelningen stöder byte till offlineläge även när filmen startade innan service workern tog över sidan.
+
+## 0.2.2
+
+- Fasernas datumväljare följer projektets start och önskade slut.
+- Aktivitetsdatum begränsas av både projektet och fasen. Tillåtna datum visas i panelen och uppdateras vid fasbyte. Massredigering använder gemensamma datum.
+- Kontroller vid manuell inmatning, snabbredigering och dragning. Omplanering kan fortfarande visa förseningar utan att flytta måldatum eller skriva om historiken.

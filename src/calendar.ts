@@ -33,8 +33,10 @@ export function calendar(p: Plan) {
       arr.push(n);
     }
   }
-  function date(i: number) {
-    while (i >= arr.length) extend(cursor++);
+  function date(i: number, ceiling?: string) {
+    const limit = ceiling ? day(ceiling) : Infinity;
+    while (i >= arr.length && cursor <= limit) extend(cursor++);
+    if (ceiling && (i >= arr.length || arr[i] > limit)) return ceiling;
     while (i < low) {
       if (--left < -25000) throw Error(ui.kontrolleraNegativaFörskjutningar);
       if (work(left)) {

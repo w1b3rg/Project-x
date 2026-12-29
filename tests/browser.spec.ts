@@ -177,6 +177,12 @@ test("dragning, länkar, filter och kritisk väg", async ({ page }) => {
     await page.mouse.move(x + dx, y + dy, { steps: 5 });
     await page.mouse.up();
   };
+  // A directly moved bar must remain inside its phase, including its end.
+  await drag(box.x + 30, box.y + 10, 38 * 3, 0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByLabel("Start A", { exact: true })).toHaveValue(
+    "2027-01-04",
+  );
   await drag(box.x + 30, box.y + 10, 38, 0);
   await page.getByText("Bekräfta ändring").click();
   await expect(page.getByLabel("Start A", { exact: true })).toHaveValue(
@@ -492,3 +498,142 @@ for (const profile of ["iPhone 13", "iPad (gen 11) landscape", "Pixel 7"]) {
     },
   );
 }
+test("Fasdatum begränsas av projektets önskade slut", async ({ page }) => {
+  await page.goto("./");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await click("Skapa nytt projekt");
+  await page.getByLabel("Projektnamn").fill("Datumgräns");
+  await page.getByLabel("Projektstart", { exact: true }).fill("2027-01-04");
+  const target = page.getByLabel("Önskat slut", { exact: true });
+  await target.fill("2027-01-12");
+  await click("3. Faser");
+  await click("Ny fas");
+  const phase = page.locator(".phaseForm").first();
+  const start = phase.getByLabel(/^Startdatum/);
+  const end = phase.getByLabel(/^Slutdatum/);
+  const goal = phase.getByLabel("Önskat slut", { exact: true });
+  await phase.locator("summary").click();
+  for (const field of [start, end, goal]) {
+    await expect(field).toHaveAttribute("max", "2027-01-12");
+    const previous = await field.inputValue();
+    await field.fill("2027-01-13");
+    await expect(field).toHaveValue(previous);
+    await expect(page.getByRole("alert")).toContainText("2027-01-12");
+    await field.fill("2027-01-12");
+    await expect(field).toHaveValue("2027-01-12");
+    await expect(field).toHaveJSProperty("validationMessage", "");
+  }
+  await click("Återställ automatiskt");
+  await end.fill("2027-01-12");
+  await click("Ny fas");
+  await expect(
+    page
+      .locator(".phaseForm")
+      .last()
+      .getByLabel(/^Startdatum/),
+  ).toHaveAttribute("max", "2027-01-12");
+  await click("1. Grundinformation");
+  await target.fill("2027-01-11");
+  await click("3. Faser");
+  await expect(end).toHaveAttribute("max", "2027-01-11");
+  await expect(end).toHaveValue("2027-01-12");
+  await expect(phase.locator(".validation")).toContainText("2027-01-11");
+  await click("1. Grundinformation");
+  await target.fill("");
+  await click("3. Faser");
+  await end.fill("2027-01-14");
+  await expect(end).toHaveValue("2027-01-14");
+  await click("Nästa");
+  await click("Skapa projekt");
+  await page.getByTitle("Inställningar", { exact: true }).click();
+  await target.fill("2027-01-15");
+  await click("3. Faser");
+  await expect(start).toHaveAttribute("max", "2027-01-15");
+  await expect(end).toHaveAttribute("max", "2027-01-15");
+  await end.fill("2027-01-18");
+  await expect(end).toHaveValue("2027-01-14");
+  await end.fill("2027-01-15");
+  await click("Tillämpa");
+  await expect(page.locator(".phase").first()).toContainText("2027-01-15");
+});
+test("Aktivitetsdatum begränsas av fas och projekt även vid fasbyte och massredigering", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await click("Skapa nytt projekt");
+  await page.getByLabel("Projektnamn").fill("Datumintervall");
+  await page.getByLabel("Projektstart", { exact: true }).fill("2027-01-04");
+  await page.getByLabel("Önskat slut", { exact: true }).fill("2027-01-15");
+  await click("3. Faser");
+  await click("Ny fas");
+  const start = page.getByLabel(/^Startdatum/).first();
+  await expect(start).toHaveAttribute("min", "2027-01-04");
+  await start.fill("2027-01-06");
+  await page.getByLabel(/^Slutdatum/).fill("2027-01-12");
+  await click("Ny fas");
+  await click("Nästa");
+  await click("Skapa projekt");
+  await page.getByTitle("Lägg till i Fas 1", { exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Aktivitet", { exact: true }).fill("Kontroll");
+  const fields = dialog.locator("input[type=date]");
+  await expect(fields).toHaveCount(6);
+  for (const field of await fields.all()) {
+    await expect(field).toHaveAttribute("min", "2027-01-06");
+    await expect(field).toHaveAttribute("max", "2027-01-12");
+    const previous = await field.inputValue();
+    for (const bad of ["2027-01-05", "2027-01-13"]) {
+      await field.fill(bad);
+      await expect(field).toHaveValue(previous);
+      await expect(page.getByRole("alert")).toContainText(
+        "2027-01-06 – 2027-01-12",
+      );
+    }
+  }
+  await start.fill("2027-01-08");
+  const selectPhase = dialog.getByRole("combobox", {
+    name: "Fas",
+    exact: true,
+  });
+  await selectPhase.selectOption({ label: "Fas 2" });
+  await expect(start).toHaveAttribute("min", "2027-01-12");
+  await expect(start).toHaveAttribute("max", "2027-01-15");
+  await click("Tillämpa");
+  await expect(dialog.getByRole("alert")).toContainText(
+    "2027-01-12 – 2027-01-15",
+  );
+  await selectPhase.selectOption({ label: "Fas 1" });
+  await click("Återställ automatiskt");
+  await click("Tillämpa");
+  await page.getByTitle("Lägg till i Fas 1", { exact: true }).click();
+  await expect(start).toHaveAttribute("max", "2027-01-12");
+  await dialog.getByLabel("Aktivitet", { exact: true }).fill("Leverans");
+  await start.fill("2027-01-12");
+  await click("Tillämpa");
+  await click("Bekräfta ändring");
+  const startCell = page.getByLabel("Start Leverans", { exact: true });
+  await expect(startCell).toHaveValue("2027-01-12");
+  const warnings: string[] = [];
+  page.on("dialog", (d) => {
+    warnings.push(d.message());
+    d.accept();
+  });
+  await startCell.fill("2027-01-13");
+  await startCell.press("Enter");
+  await expect(startCell).toHaveValue("2027-01-12");
+  expect(warnings[0]).toContain("2027-01-06 – 2027-01-12");
+  await click("Massredigera");
+  await click("Markera alla (2)");
+  await dialog.getByLabel("Önskad start", { exact: true }).check();
+  const bulk = dialog.getByLabel("Ny önskad start", { exact: true });
+  await expect(bulk).toHaveAttribute("min", "2027-01-06");
+  await expect(bulk).toHaveAttribute("max", "2027-01-12");
+  await bulk.fill("2027-01-04");
+  await expect(bulk).toHaveValue("");
+  await expect(dialog.getByRole("alert")).toContainText(
+    "2027-01-06 – 2027-01-12",
+  );
+});

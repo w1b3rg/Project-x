@@ -3,6 +3,13 @@ import { useState, useMemo, type ReactNode } from "react";
 import { Modal } from "./editor";
 import { type Plan, choices, dates } from "./model";
 import { type Schedule } from "./schedule";
+import {
+  projectDates,
+  taskDates,
+  intersect,
+  dateHint,
+  within,
+} from "./dateLimits";
 import { batch, compare, type Patch } from "./changes";
 import { defaults, labelFields, type LabelOptions } from "./bars";
 import { loadWorkbook } from "./files";
@@ -88,6 +95,14 @@ export function Bulk({
     else next.add(id);
     set(next);
   };
+  const range = useMemo(() => {
+    const groups = patch.Fas
+      ? new Set([patch.Fas])
+      : new Set([...chosen].map((id) => s.get(id).Fas));
+    let common = projectDates(p);
+    for (const id of groups) common = intersect(common, taskDates(p, s, id));
+    return common;
+  }, [p, s, chosen, patch.Fas]);
   const initial = {
     Ansvarig: "",
     Prioritet: "Normal",
@@ -155,18 +170,29 @@ export function Bulk({
                       : "text"
               }
               required={typeof initial[k] === "number"}
-              min="0"
-              max={k === "Procent" ? 100 : undefined}
+              min={dates.includes(k) ? range.min : "0"}
+              max={
+                dates.includes(k)
+                  ? range.max
+                  : k === "Procent"
+                    ? 100
+                    : undefined
+              }
               value={value}
-              onChange={(e) =>
+              onChange={(e) => {
+                if (dates.includes(k) && !within(range, e.target.value)) {
+                  warn(dateHint(range));
+                  return;
+                }
+                warn("");
                 edit({
                   ...patch,
                   [k]:
                     typeof initial[k] === "number" && e.target.value !== ""
                       ? Number(e.target.value)
                       : e.target.value,
-                })
-              }
+                });
+              }}
             />
           ))}
       </div>,
@@ -244,6 +270,9 @@ export function Bulk({
             <h3>
               {ui.ändraFör} {chosen.size} {ui.valdaAktiviteter}
             </h3>
+            {(patch.Start !== undefined || patch.Deadline !== undefined) && (
+              <p className="dateHint">{dateHint(range)}</p>
+            )}
             <div className="checkGrid">
               {controls}
               <div className="batchField">
@@ -299,6 +328,11 @@ export function Bulk({
             className="primary"
             onClick={() => {
               try {
+                if (
+                  (patch.Start && !within(range, patch.Start)) ||
+                  (patch.Deadline && !within(range, patch.Deadline))
+                )
+                  throw Error(dateHint(range));
                 check(batch(p, chosen, patch, resource));
                 warn("");
               } catch (e) {

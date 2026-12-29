@@ -17,6 +17,14 @@ import {
   statuses,
 } from "./model";
 import { day } from "./calendar";
+import {
+  projectDates,
+  taskDates,
+  dateHint,
+  within,
+  checkTaskDates,
+  type DateRange,
+} from "./dateLimits";
 import { schedule, type Schedule } from "./schedule";
 export function Modal({
   title,
@@ -97,16 +105,20 @@ const names: Record<string, string> = {
   Blockeringsorsak: ui.blockeradAngeOrsak,
   Förskjutning: ui.förskjutningDagar,
 };
+type DateLimit = DateRange & { accepts: (date: string) => boolean };
+
 export function Fields({
   obj,
   refresh,
   skip = [],
   only,
+  dateLimit,
 }: {
   obj: any;
   refresh: () => void;
   skip?: string[];
   only?: string[];
+  dateLimit?: DateLimit;
 }) {
   return (
     <div className="fields">
@@ -118,9 +130,11 @@ export function Fields({
         .map((k) => {
           const opts = k === "Typ" && obj.Datum ? exceptions : choices[k],
             num = typeof obj[k] === "number";
+          const limit = dates.includes(k) ? dateLimit : undefined;
           const attrs = {
             value: obj[k],
             onChange: (e: any) => {
+              if (limit && !limit.accepts(e.target.value)) return;
               if (k === "Datum" && obj.Slutdatum === obj.Datum)
                 obj.Slutdatum = e.target.value;
               obj[k] = num ? Number(e.target.value) : e.target.value;
@@ -142,6 +156,8 @@ export function Fields({
                 <textarea {...attrs} />
               ) : (
                 <input
+                  min={limit?.min}
+                  max={limit?.max}
                   type={
                     dates.includes(k)
                       ? "date"
@@ -235,19 +251,35 @@ export function Editor({
     set(to);
     article.current?.scrollTo(0, 0);
   }
+  function dateLimit(range: DateRange): DateLimit {
+    return {
+      ...range,
+      accepts(date) {
+        if (within(range, date)) return true;
+        warn(dateHint(range));
+        return false;
+      },
+    };
+  }
+  const phaseLimit = dateLimit(projectDates(p));
+  const activityLimit = a ? dateLimit(taskDates(p, s, a.Fas)) : undefined;
   function autoDate(
     obj: { Start?: string; Tidigast: string },
     field: "Start" | "Tidigast",
     value: string,
     label: string,
+    limit?: DateLimit,
   ) {
     return (
       <label className="autoDate">
         {label}
         <input
           type="date"
+          min={limit?.min}
+          max={limit?.max}
           value={obj[field] || value}
           onChange={(e) => {
+            if (limit && !limit.accepts(e.target.value)) return;
             obj[field] = e.target.value;
             refresh();
           }}
@@ -411,6 +443,9 @@ export function Editor({
                   ? ui.nästaFasBörjarPåFöregåendeFasSlutdag
                   : ui.nästaFasBörjarFörstaArbetsdagenEfterFöregående}{" "}
                 {ui.ledigaDagarHoppasÖver}
+                {P.Måldatum && (
+                  <strong className="block">{dateHint(phaseLimit)}</strong>
+                )}
               </p>
             </div>
             {!p.Faser.length && <p>{ui.duKanLäggaTillFaserNuEller}</p>}
@@ -501,18 +536,25 @@ export function Editor({
                     refresh={refresh}
                   />
                   <div className="fields">
-                    {autoDate(f, "Tidigast", plan?.start || "", ui.startdatum)}
+                    {autoDate(
+                      f,
+                      "Tidigast",
+                      plan?.start || "",
+                      ui.startdatum,
+                      phaseLimit,
+                    )}
                     <label>
                       {ui.slutdatum}
                       <input
                         type="date"
                         readOnly={hasTasks}
                         value={plan?.end || ""}
-                        min={plan?.start}
-                        max="2199-12-31"
+                        min={plan?.start || phaseLimit.min}
+                        max={phaseLimit.max}
                         onChange={(e) => {
                           if (!plan || !live || hasTasks) return;
                           const end = e.target.value;
+                          if (!phaseLimit.accepts(end)) return;
                           if (!end) f.Plandagar = 0;
                           else if (
                             end < plan.start ||
@@ -534,6 +576,14 @@ export function Editor({
                       </small>
                     </label>
                   </div>
+                  {P.Måldatum &&
+                    ((plan && plan.end > P.Måldatum) ||
+                      f.Tidigast > P.Måldatum ||
+                      f.Måldatum > P.Måldatum) && (
+                      <div className="validation">
+                        {ui.fasEfterProjektmål} {P.Måldatum}.
+                      </div>
+                    )}
                   {hasTasks ? (
                     <div className="notice">
                       {ui.planeradFas} {plan?.start} → {plan?.end} ·{" "}
@@ -553,14 +603,16 @@ export function Editor({
                   )}
                   <details>
                     <summary>{ui.flerInställningar}</summary>
+                    {hasTasks && <small>{ui.aktivitetsgränser}</small>}
                     <Fields
                       obj={f}
+                      dateLimit={phaseLimit}
                       only={[
                         "Beskrivning",
                         "Färg",
                         "Måldatum",
                         "Kommentar",
-                        ...(hasTasks ? ["Väntetid"] : []),
+                        ...(hasTasks ? ["Plandagar", "Väntetid"] : []),
                       ]}
                       refresh={refresh}
                     />
@@ -647,7 +699,7 @@ export function Editor({
             </button>
           </>
         )}
-        {a && (
+        {a && activityLimit && (
           <>
             {computed && (
               <div className="notice">
@@ -697,11 +749,19 @@ export function Editor({
                 </select>
               </label>
             </div>
+            <p className="dateHint">{dateHint(activityLimit)}</p>
             <div className="fields">
-              {autoDate(a, "Start", computed?.start || "", ui.startdatum)}
+              {autoDate(
+                a,
+                "Start",
+                computed?.start || "",
+                ui.startdatum,
+                activityLimit,
+              )}
             </div>
             <Fields
               obj={a}
+              dateLimit={activityLimit}
               only={["Dagar", "Procent", "Ansvarig", "Tidigast", "Deadline"]}
               refresh={refresh}
             />
@@ -712,10 +772,15 @@ export function Editor({
                   <input
                     type="date"
                     value={computed.end}
-                    min={computed.start}
-                    max="2199-12-31"
+                    min={
+                      computed.start > activityLimit.min
+                        ? computed.start
+                        : activityLimit.min
+                    }
+                    max={activityLimit.max}
                     onChange={(e) => {
                       const end = e.target.value;
+                      if (!activityLimit.accepts(end)) return;
                       if (
                         end < computed.start ||
                         end >= "2200" ||
@@ -738,7 +803,7 @@ export function Editor({
                     if (
                       !start ||
                       !/^\d{4}-\d{2}-\d{2}$/.test(start) ||
-                      start < P.Projektstart ||
+                      !activityLimit.accepts(start) ||
                       start > computed.end ||
                       !Number.isFinite(day(start)) ||
                       !s.cal.work(day(start))
@@ -822,6 +887,7 @@ export function Editor({
             </small>
             <Fields
               obj={a}
+              dateLimit={activityLimit}
               only={[
                 "Beskrivning",
                 "Prioritet",
@@ -862,6 +928,12 @@ export function Editor({
               <div className="flex gap-2">
                 <button
                   onClick={() => {
+                    try {
+                      checkTaskDates(p, s, a);
+                    } catch (e) {
+                      warn((e as Error).message);
+                      return;
+                    }
                     const ID = id();
                     p.Aktiviteter.push({
                       ...a,
@@ -917,6 +989,7 @@ export function Editor({
                   warn(ui.angeAktivitetensNamn);
                   return;
                 }
+                if (a) checkTaskDates(p, s, a);
                 schedule(p);
                 commit(p, isNew);
               } catch (e) {

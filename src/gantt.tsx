@@ -21,6 +21,7 @@ import {
   Scan,
   Search,
 } from "lucide-react";
+import { taskDates, within, dateHint } from "./dateLimits";
 import { day, iso, week, weekday } from "./calendar";
 import { link, status, statuses, today, type Plan } from "./model";
 import { schedule, type Schedule, type Row } from "./schedule";
@@ -304,6 +305,13 @@ export function Gantt({
       alert(ui.talSaknas);
       return;
     }
+    if (k === "Start" || k === "Slut") {
+      const range = taskDates(p, s, a.Fas);
+      if (!within(range, v)) {
+        alert(dateHint(range));
+        return;
+      }
+    }
     if (k === "Slut") {
       if (
         !/^\d{4}-\d{2}-\d{2}$/.test(v) ||
@@ -327,6 +335,7 @@ export function Gantt({
     if (touch.current || e.button !== 0) return;
     e.preventDefault();
     const mode = (e.target as HTMLElement).dataset.mode;
+    const range = taskDates(p, s, a.Fas);
     const initialX = e.clientX,
       initialY = e.clientY;
     let draft: Plan | undefined,
@@ -373,6 +382,16 @@ export function Gantt({
       try {
         const next = schedule(draft),
           b = next.get(a.ID);
+        if (
+          mode !== "link" &&
+          mode !== "percent" &&
+          ((mode !== "right" && !within(range, t.Start)) ||
+            (mode !== "left" && !within(range, b.end)))
+        ) {
+          draft = undefined;
+          D({ s, text: dateHint(range) });
+          return;
+        }
         if (t.Start && b.start > t.Start && (!mode || mode === "left")) {
           draft = undefined;
           D({ s, text: ui.startBegränsadAv + b.reason });

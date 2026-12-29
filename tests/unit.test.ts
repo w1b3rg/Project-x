@@ -1,3 +1,4 @@
+import { taskDates, within, intersect } from "../src/dateLimits";
 import { test, expect } from "vitest";
 import { fresh, phase, task, link, resource, rule } from "../src/model";
 import { schedule, snapshot } from "../src/schedule";
@@ -365,4 +366,53 @@ test("Alla kapitel har en fråga och varje steg börjar vid rätt undertext", ()
       last = step.at;
     }
   }
+});
+test("Valbara datum följer kalender, faslängd, mål och projektgränser", () => {
+  const p = fixture();
+  const phase = p.Faser[0];
+  expect(taskDates(p, schedule(p), "I")).toEqual({
+    min: "2027-01-04",
+    max: "2027-01-08",
+  });
+  expect(taskDates(p, schedule(p), "II")).toEqual({
+    min: "2027-01-11",
+    max: "2027-01-12",
+  });
+  phase.Plandagar = 5;
+  p.Kalender = [{ ...rule(), Datum: "2027-01-06", Slutdatum: "2027-01-06" }];
+  expect(taskDates(p, schedule(p), "I").max).toBe("2027-01-11");
+  phase.Måldatum = "2027-01-08";
+  expect(taskDates(p, schedule(p), "I").max).toBe("2027-01-08");
+  p.Projekt[0].Måldatum = "2027-01-07";
+  const s = schedule(p);
+  const bounds = taskDates(p, s, "I");
+  expect(bounds.max).toBe("2027-01-07");
+  expect(s.end).toBe("2027-01-13");
+  expect(within(bounds, "2027-01-04")).toBe(true);
+  expect(within(bounds, "2027-01-07")).toBe(true);
+  expect(within(bounds, "2027-01-08")).toBe(false);
+  expect(within(bounds, "2027-01-03")).toBe(false);
+  expect(within(bounds, "")).toBe(true);
+  expect(within(taskDates(p, s, "II"), "2027-01-12")).toBe(false);
+});
+test("Tom fas utan slut kan planeras och gemensamma datum kontrolleras vid massändring", () => {
+  const p = fixture();
+  const ids = new Set(["A", "D"]);
+  const s = schedule(p);
+  const range = intersect(taskDates(p, s, "I"), taskDates(p, s, "II"));
+  expect(range.min > range.max).toBe(true);
+  expect(() => batch(p, ids, { Start: "2027-01-06" })).toThrow(/Valbara datum/);
+  expect(() => batch(p, ids, { Deadline: "2027-01-12" })).toThrow(
+    /Valbara datum/,
+  );
+  expect(batch(p, ids, { Start: "" }).result.end).toBe(s.end);
+  p.Aktiviteter = [];
+  p.Beroenden = [];
+  p.Projekt[0].Måldatum = "";
+  p.Faser[0].Tidigast = "2027-01-08";
+  p.Faser[0].Väntetid = 1;
+  expect(taskDates(p, schedule(p), "I")).toEqual({
+    min: "2027-01-11",
+    max: "2199-12-31",
+  });
 });

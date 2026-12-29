@@ -932,6 +932,15 @@ details summary {
   padding: 9px 0;
   font-weight: 550;
 }
+.shade input[type="date"]:out-of-range {
+  border-color: #db7720;
+}
+.dateHint {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
 .autoDate button {
   padding: 0;
   align-self: start;

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { fresh, task, phase, today, clean, type Plan } from "./model";
 import { schedule } from "./schedule";
+import { taskDates, within, dateHint } from "./dateLimits";
 import { Editor, Modal, type Edit } from "./editor";
 import { defaults } from "./bars";
 import { Bulk, Compare, LabelEditor } from "./tools";
@@ -291,6 +292,11 @@ function App() {
         Fas: group || s.get(selected)?.Fas || d.Faser[0].ID,
         Start: date || "",
       };
+      const range = taskDates(p, s, a.Fas);
+      if (!within(range, a.Start)) {
+        alert(dateHint(range));
+        return;
+      }
       key = a.ID;
       d.Aktiviteter.push(a);
     }

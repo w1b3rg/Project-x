@@ -4,6 +4,12 @@ Kör npm ci, npm run lint, npm test, npm run build och npm run e2e i den ordning
 
 ## Lokalt produktionsbygge
 
+### Version 0.2.2
+
+- 15 enhetstester och 19 webbläsartester i Chromium godkända. Kontrollerna för datum omfattar gränsdagarna, helgdag, tom fas, väntetid, ett tidigare projektmål, en beräknad försening och massändring över skilda intervall.
+- De två nya webbläsartesterna för datum gick igenom i Chromium, WebKit, Firefox och Edge på Linux. De omfattar projektguiden, inställningar, manuella datum i aktivitetspanelen, byte av fas, tabellredigering och massredigering. Dragtestet i Chromium kontrollerar även att en stapel som skulle sluta utanför fasen ligger kvar.
+- Separat prov av Chromiums inbyggda datumväljare med simulerade musklick. I projektet 4–20 januari 2027 var 3 och 21 januari grå och klick behöll fasstarten. Den 20:e gick att välja. I fasen 6–12 januari var 5 och 13 januari grå och spärrade. Den 12:e gick att välja. Utseendet på den inbyggda kalendern styrs av webbläsaren och operativsystemet. Inga fysiska mobiler testades.
+
 ### Version 0.2.1
 
 ESLint, TypeScript och produktionsbygget passerade. Av 13 godkända Vitest-grupper kontrollerar den nya alla 46 stegens starttider mot WebVTT och frågornas koppling till de nio kapitlen.

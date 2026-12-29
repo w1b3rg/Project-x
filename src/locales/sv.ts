@@ -5,7 +5,7 @@ export const sv = {
     antalAktiviteter: "aktiviteter ·",
     aktiviteterEfterStatus: "Aktiviteter efter status",
     aktiviteternaTarÖverLängdenNärDenFörsta:
-      "Aktiviteterna tar över längden när den första läggs till.",
+      "Längden avgränsar valbara aktivitetsdatum. Aktiviteterna styr sedan fasens beräknade slut.",
     aktivitetIDFasAnsvarigResursEllerKommentar:
       "Aktivitet, ID, fas, ansvarig, resurs eller kommentar",
     alla: "Alla",
@@ -25,7 +25,7 @@ export const sv = {
     angeEttVärde: "ange ett värde",
     angeExaktEnDatarad: "Ange exakt en datarad",
     angeNamnArbetsveckaOchFaserUtanEgna:
-      "Ange namn, arbetsvecka och faser. Utan egna faser skapas Fas 1 automatiskt. Startdatum följer projektstart och tidigare faser. Ange ett preliminärt slut eller en längd för faser utan aktiviteter. Aktiviteter ersätter den preliminära längden. Samma dag låter faser dela övergångsdatum. Nästa arbetsdag håller dem på skilda arbetsdagar.",
+      "Ange namn, arbetsvecka och faser. Utan egna faser skapas Fas 1 automatiskt. Startdatum följer projektstart och tidigare faser. Ange ett preliminärt slut eller en längd för faser utan aktiviteter. Längden avgränsar valbara aktivitetsdatum. Aktiviteterna styr fasens beräknade slut. Samma dag låter faser dela övergångsdatum. Nästa arbetsdag håller dem på skilda arbetsdagar.",
     angeProjektetsID: "Ange projektets ID",
     angeProjektFasAktivitetEllerMilstolpe:
       "Ange Projekt, Fas, Aktivitet eller Milstolpe",
@@ -259,7 +259,7 @@ export const sv = {
     pdfExportMisslyckades: "PDF-export misslyckades. ",
     pdfTypsnittSaknas: "PDF-typsnittet kunde inte läsas.",
     plandagarAnvändsBaraNärFasenSaknarAktiviteter:
-      "Plandagar används bara när fasen saknar aktiviteter.",
+      "Plandagar anger en preliminär faslängd och avgränsar valbara aktivitetsdatum.",
     planenMåsteSlutaFöreÅr2200: "Planen måste sluta före år 2200",
     planeraAktiviteterKopplaBeroendenOchFöljProjektets:
       "Planera aktiviteter, koppla beroenden och följ projektets framsteg i ett interaktivt Gantt-schema.",
@@ -404,6 +404,13 @@ export const sv = {
     väljArbetsdagar17: "välj arbetsdagar 1–7",
     väljEnArbetsdagFrånAktivitetensStart:
       "Välj en arbetsdag från aktivitetens start",
+    valbaraDatum: "Valbara datum · ",
+    datumFrån: "Valbara datum från ",
+    ingaGemensammaDatum:
+      "Inga gemensamma datum. Kontrollera faserna och projektets önskade slut.",
+    aktivitetsgränser:
+      "Planerad längd styr vilka datum du kan välja för aktiviteterna. Ange 0 för att följa fasens önskade slut eller aktiviteternas datum.",
+    fasEfterProjektmål: "Fasen har datum efter projektets önskade slut den",
     väljEnArbetsdagFrånFasensStart: "Välj en arbetsdag från fasens start.",
     väljEnBefintligAktivitet: "Välj en befintlig aktivitet",
     väljEnBefintligResurs: "Välj en befintlig resurs",

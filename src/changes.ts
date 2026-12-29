@@ -1,6 +1,7 @@
 import { ui } from "./locales";
 import type { Plan, Task } from "./model";
 import { schedule } from "./schedule";
+import { checkTaskDates } from "./dateLimits";
 export type Patch = Partial<
   Pick<
     Task,
@@ -30,7 +31,13 @@ export function batch(
   if (!Object.keys(patch).length && resource === undefined)
     throw Error(ui.väljVilkaFältSomSkaÄndras);
   const next = structuredClone(plan);
-  for (const a of next.Aktiviteter) if (ids.has(a.ID)) Object.assign(a, patch);
+  const previous =
+    patch.Fas || patch.Start || patch.Deadline ? schedule(plan) : undefined;
+  for (const a of next.Aktiviteter)
+    if (ids.has(a.ID)) {
+      Object.assign(a, patch);
+      if (previous) checkTaskDates(plan, previous, a);
+    }
   if (resource !== undefined) {
     next.Resurstilldelning = next.Resurstilldelning.filter(
       (r) => !ids.has(r.AktivitetsID),

@@ -56,3 +56,9 @@ Kryss betyder genomförd utvecklingsetapp. Testomfattning och öppna kontroller 
 - [x] Lägg till stöd för att söka i den lokala videofilen utan nätverk.
 - [x] Prova båda skärmstorlekarna i Chromium, Edge, Firefox och WebKit samt granska layouten vid 390, 768, 1024 och 1440 px.
 - [x] Prova nätavbrott under den allra första uppspelningen och lägg till ett automatiskt regressionstest.
+
+## Uppföljning 0.2.2
+
+- [x] Begränsa fasernas datumval i projektguiden och projektinställningarna.
+- [x] Begränsa valbara aktivitetsdatum i panel, Gantt och massredigering.
+- [x] Hantera fasbyte, kalenderundantag, tomma faser och öppet projektslut. Bevara beräknade förseningar.
