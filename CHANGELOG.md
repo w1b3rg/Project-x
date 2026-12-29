@@ -36,3 +36,8 @@
 - Fasernas datumväljare följer projektets start och önskade slut.
 - Aktivitetsdatum begränsas av både projektet och fasen. Tillåtna datum visas i panelen och uppdateras vid fasbyte. Massredigering använder gemensamma datum.
 - Kontroller vid manuell inmatning, snabbredigering och dragning. Omplanering kan fortfarande visa förseningar utan att flytta måldatum eller skriva om historiken.
+
+## 1.2.2
+
+- Första utgåvan i huvudversion 1. Numreringen fortsätter från 0.2.2 med oförändrade del- och rättningsnummer.
+- Appversionen visas bredvid logotypen och i Hjälp. Projektets egna versionsbeteckning och Excel-formatet är oförändrade.

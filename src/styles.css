@@ -140,7 +140,16 @@ nav,
   letter-spacing: -0.7px;
   padding: 0;
   gap: 10px;
-  margin-right: 12px;
+}
+.top .appVersion {
+  display: inline-block;
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--blue);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .logo img {
   width: 34px;
@@ -717,6 +726,12 @@ input[type="checkbox"] {
   border: 0;
   color: var(--blue);
 }
+@media (min-width: 851px) and (max-width: 980px) {
+  .top {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+}
 @media (max-width: 850px) {
   .top {
     gap: 2px;
@@ -734,6 +749,11 @@ input[type="checkbox"] {
     font-size: 17px;
     gap: 6px;
     margin-right: 0;
+  }
+  .top .appVersion {
+    margin-inline: 5px;
+    padding-inline: 5px;
+    font-size: 11px;
   }
   .top .logo img {
     width: 28px;
@@ -902,6 +922,11 @@ input[type="checkbox"] {
   .top {
     overflow-x: auto;
     flex-shrink: 0;
+  }
+}
+@media (max-width: 364px) {
+  .top.editing .appVersion {
+    display: none;
   }
 }
 .phaseRule {

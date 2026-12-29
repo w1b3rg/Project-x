@@ -4,6 +4,11 @@ Kör npm ci, npm run lint, npm test, npm run build och npm run e2e i den ordning
 
 ## Lokalt produktionsbygge
 
+### Version 1.2.2
+
+- De fem arbetsflödena på 390, 768, 1024, 1440 och 1920 px kontrollerar appversionen på startsidan, i ett öppet projekt med egen version R3 och under Hjälp. Vid 390 px körs projektdelen offline.
+- 15 godkända enhetstester i Vitest och åtta godkända Playwright-fall i Chromium för arbetsflödet och videoguiden. Sidhuvudet granskades i ljust och mörkt tema. På skärmar upp till 364 px döljs versionsnumret i arbetsytans sidhuvud för att ge plats åt verktygen. Det är fortfarande synligt på startsidan och i Hjälp.
+
 ### Version 0.2.2
 
 - 15 enhetstester och 19 webbläsartester i Chromium godkända. Kontrollerna för datum omfattar gränsdagarna, helgdag, tom fas, väntetid, ett tidigare projektmål, en beräknad försening och massändring över skilda intervall.

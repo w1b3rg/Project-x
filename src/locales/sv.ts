@@ -270,6 +270,7 @@ export const sv = {
     planeradLängdArbetsdagar: "Planerad längd (arbetsdagar)",
     preliminärt: "Preliminärt",
     projectX: "Project X",
+    appversion: "Appversion",
     rapportSidfot: "Project X    /    ",
     rapportRubrik: "PROJECT X   /   PROJEKTPLAN",
     projekt: "Projekt",

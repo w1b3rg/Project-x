@@ -4,6 +4,7 @@
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "resolveJsonModule": true,
     "jsx": "react-jsx",
     "noEmit": true,
     "skipLibCheck": true,

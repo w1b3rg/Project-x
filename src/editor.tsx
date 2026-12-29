@@ -28,11 +28,13 @@ import {
 import { schedule, type Schedule } from "./schedule";
 export function Modal({
   title,
+  subtitle,
   close,
   children,
   side = false,
 }: {
   title: string;
+  subtitle?: string;
   close: () => void;
   children: ReactNode;
   side?: boolean;
@@ -77,7 +79,10 @@ export function Modal({
         }}
       >
         <header>
-          <h2>{title}</h2>
+          <div>
+            <h2>{title}</h2>
+            {subtitle && <small>{subtitle}</small>}
+          </div>
           <button title={ui.stäng} onClick={close}>
             <X />
           </button>

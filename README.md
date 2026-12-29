@@ -4,6 +4,8 @@
 
 Svensk projektplanering med lokal Excel-fil. Appen öppnas utan projekt. Inga konton, externa tjänster eller databas behövs. Använd en separat fil per projekt. Stänger du sidan utan att exportera försvinner arbetet.
 
+**Appversionen** visas vid logotypen och under **Hjälp och instruktioner**. På de smalaste skärmarna döljs numret i arbetsytans sidhuvud. Fältet **Version** i projektinställningarna gäller din egen projektfil.
+
 ## Se videon i Hjälp
 
 Öppna **Hjälp → Spela guiden** från startsidan eller ett öppet projekt. På knappt fem minuter får du följa planeringen av en monteringscell från första fas till återöppnad Excel-fil. Filmen har svensk syntetisk berättarröst. Slå på **Svensk textning** med textningsknappen under filmen.

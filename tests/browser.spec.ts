@@ -1,4 +1,6 @@
+import metadata from "../package.json" with { type: "json" };
 import { test, expect, devices } from "@playwright/test";
+const appVersion = metadata.version;
 for (const width of [1440, 390, 768, 1024, 1920])
   test("arbetsflöde " + width, async ({ page, context }) => {
     const secret = "PX_TEST_8451",
@@ -22,6 +24,9 @@ for (const width of [1440, 390, 768, 1024, 1920])
         .click({ timeout: 12000 });
     await page.goto("./");
     await page.waitForSelector("h1");
+    const badge = page.locator(".top .appVersion");
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveText("v" + appVersion);
     await page.screenshot({ path: "/tmp/home" + width + ".png" });
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
@@ -36,12 +41,20 @@ for (const width of [1440, 390, 768, 1024, 1920])
     }
     await click("Skapa nytt projekt");
     await page.getByLabel("Projektnamn").fill(secret);
+    await page.getByLabel("Version", { exact: true }).fill("R3");
     await click("Nästa");
     await click("Nästa");
     await click("Ny fas");
     await page.getByLabel("Fasnamn").fill("Förberedelser");
     await click("Nästa");
     await click("Skapa projekt");
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveText("v" + appVersion);
+    await page.locator(".top").getByTitle("Hjälp", { exact: true }).click();
+    await expect(page.getByRole("dialog").locator("header small")).toHaveText(
+      "Appversion " + appVersion,
+    );
+    await page.keyboard.press("Escape");
     await click("Ny aktivitet");
     await page
       .locator("article")

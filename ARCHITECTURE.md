@@ -45,3 +45,7 @@ Använd den genererade mallen. Behåll blad och rubriker. ID är unik text, äve
 Service workern hämtar den färdiga filmen och textningen med övriga statiska resurser vid installation. För en begäran om ett byteintervall i den cachelagrade filmen returnerar den 206 och motsvarande del av filen, eller 416 om intervallet ligger utanför filen. Det gör att webbläsaren kan söka i filmen utan nätverk.
 
 Om hjälpen öppnas innan service workern styr sidan läser spelaren först in filmen som en lokal Blob. Detta undviker att webbläsaren fortsätter att begära byteintervall via nätverket vid kapitelhopp efter övergång till offlineläge. Den tillfälliga objektadressen frigörs när hjälpen stängs. Vid nätfel försöker spelaren även använda den ordinarie adressen.
+
+## Appversion
+
+Bygget läser `version` från `package.json` till sidhuvudet och Hjälp. Vid ny utgåva uppdaterar `npm version <versionsnummer> --no-git-tag-version` både paketfilen och låsfilen. Arbetsbokens formatversion och projektets versionsbeteckning hanteras separat.

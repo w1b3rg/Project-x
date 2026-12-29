@@ -1,3 +1,4 @@
+import { version as appVersion } from "../package.json";
 import { Guide } from "./Guide";
 import { guide } from "./locales/guide.sv";
 import { ui, term } from "./locales";
@@ -35,6 +36,7 @@ import { Gantt } from "./gantt";
 import { Reports } from "./reports";
 import "./styles.css";
 import { loadWorkbook, exportWorkbook } from "./files";
+const versionLabel = ui.appversion + " " + appVersion;
 const views = [
   "Start",
   "Översikt",
@@ -532,6 +534,9 @@ function App() {
           <img src="./192.png" />
           {ui.projectX}
         </button>
+        <small className="appVersion" title={versionLabel}>
+          v{appVersion}
+        </small>
         {active && (
           <>
             <strong className="truncate">{P.Projektnamn}</strong>
@@ -789,7 +794,11 @@ function App() {
         <Editor edit={edit} close={() => E(undefined)} commit={commit} s={s} />
       )}
       {help && (
-        <Modal title={ui.hjälpOchInstruktioner} close={() => H(false)}>
+        <Modal
+          title={ui.hjälpOchInstruktioner}
+          subtitle={versionLabel}
+          close={() => H(false)}
+        >
           <article className="guideBody">
             <Guide />
             <details className="quickHelp">

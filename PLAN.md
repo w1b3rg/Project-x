@@ -62,3 +62,8 @@ Kryss betyder genomförd utvecklingsetapp. Testomfattning och öppna kontroller 
 - [x] Begränsa fasernas datumval i projektguiden och projektinställningarna.
 - [x] Begränsa valbara aktivitetsdatum i panel, Gantt och massredigering.
 - [x] Hantera fasbyte, kalenderundantag, tomma faser och öppet projektslut. Bevara beräknade förseningar.
+
+## Uppföljning 1.2.2
+
+- [x] Använd samma versionsnummer i appens sidhuvud och Hjälp.
+- [x] Håll appversionen åtskild från projektets versionsbeteckning och Excel-formatet.
