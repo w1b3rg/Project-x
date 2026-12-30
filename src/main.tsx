@@ -1,4 +1,5 @@
 import { version as appVersion } from "../package.json";
+import { Costs } from "./Costs";
 import { Guide } from "./Guide";
 import { guide } from "./locales/guide.sv";
 import { ui, term } from "./locales";
@@ -19,6 +20,7 @@ import {
   Milestone,
   ChartNoAxesCombined,
   Users,
+  Calculator,
   Settings,
   FileSpreadsheet,
   CircleHelp,
@@ -45,6 +47,7 @@ const views = [
   "Milstolpar",
   "Uppföljning",
   "Resurser",
+  "Tid och kostnad",
   "Inställningar",
   "Import och export",
   "Hjälp",
@@ -57,6 +60,7 @@ const icons = [
   Milestone,
   ChartNoAxesCombined,
   Users,
+  Calculator,
   Settings,
   FileSpreadsheet,
   CircleHelp,
@@ -78,7 +82,7 @@ function App() {
   const [labels, setLabels] = useState(defaults);
   const [caption, setCaption] = useState("");
   const [tool, showTool] = useState<
-    "compare" | "labels" | "bulk" | "pdf" | "pdfLabels" | "caption"
+    "compare" | "labels" | "bulk" | "pdf" | "pdfLabels" | "caption" | "time"
   >();
   const [bulkIDs, chooseIDs] = useState<string[]>([]);
   const [printing, printState] = useState(false);
@@ -146,7 +150,8 @@ function App() {
         .catch(() => msg(ui.offlineSaknas));
   }, []);
   useEffect(() => {
-    if (!dirty && !edit && !impact && tool !== "bulk") return;
+    if (!dirty && !edit && !impact && tool !== "bulk" && tool !== "time")
+      return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = true;
@@ -495,8 +500,8 @@ function App() {
     return () => window.removeEventListener("keydown", keys);
   });
   const go = (i: number) => {
-    if (i === 9) H(true);
-    else if (i === 7) settings();
+    if (views[i] === "Hjälp") H(true);
+    else if (views[i] === "Inställningar") settings();
     else {
       V(i);
       F("Alla");
@@ -624,7 +629,11 @@ function App() {
             <div className="title">
               <h2>{term(views[view])}</h2>
               <small>
-                {p.Aktiviteter.length} {ui.antalAktiviteter} {s.end}
+                {p.Aktiviteter.length}{" "}
+                {p.Aktiviteter.length === 1
+                  ? ui.enAktivitet
+                  : ui.antalAktiviteter}{" "}
+                {s.end}
               </small>
               {s.delta > 0 && (
                 <span className="danger">
@@ -662,7 +671,20 @@ function App() {
                 selected={selected}
                 select={select}
               />
-            ) : view === 8 ? (
+            ) : views[view] === "Tid och kostnad" ? (
+              <Costs
+                p={p}
+                commit={commit}
+                resources={() => E({ mode: "resources", draft: clone(p) })}
+                open={open}
+                reportId={tool === "time" ? selected : undefined}
+                report={(id) => {
+                  select(id);
+                  showTool("time");
+                }}
+                close={closeTool}
+              />
+            ) : views[view] === "Import och export" ? (
               <main>
                 <h2>{fileStatus}</h2>
                 <p>
@@ -810,6 +832,9 @@ function App() {
               <p>{ui.hjälpBeroenden}</p>
               <h3>{ui.text3FöljUpp}</h3>
               <p>{ui.sparaBasplanIÖversiktAngeStatusdatumOch}</p>
+              <p>
+                <b>{ui.tidKostnad}</b> · {ui.timrapportTips}
+              </p>
               <h3>{ui.text4SparaLokalt}</h3>
               <p>{ui.jämförProjektfilerIImportOchExportPDF}</p>
             </details>

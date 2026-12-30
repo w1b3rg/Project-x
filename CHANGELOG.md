@@ -41,3 +41,11 @@
 
 - Första utgåvan i huvudversion 1. Numreringen fortsätter från 0.2.2 med oförändrade del- och rättningsnummer.
 - Appversionen visas bredvid logotypen och i Hjälp. Projektets egna versionsbeteckning och Excel-formatet är oförändrade.
+
+## 1.3.0
+
+- Ny flik **Tid och kostnad** med uppskattning och utfall i timmar och kronor för varje aktivitet, fas och hela projektet.
+- Valfri timkostnad per resurs. Saknade priser visas separat och delbelopp markeras.
+- Rapportera ytterligare tid eller korrigera totalt utfall med förhandsgranskning. Uppskattning kan hämtas från planerade arbetsdagar.
+- Excel-format 3 med timkostnad och beräknade kostnadskolumner. Import av format 1 och 2 bevarar timmar och lämnar timpriser tomma.
+- När du duplicerar en aktivitet eller fas startar kopian utan rapporterade timmar, faktisk start, faktiskt slut och färdiggrad. Uppskattning och resurser följer med.

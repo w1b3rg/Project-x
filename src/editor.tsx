@@ -12,11 +12,13 @@ import {
   rule,
   link,
   clean,
+  copyTaskPlan,
   resource,
   status,
   statuses,
 } from "./model";
 import { day } from "./calendar";
+import { parseRate } from "./costModel";
 import {
   projectDates,
   taskDates,
@@ -133,6 +135,21 @@ export function Fields({
             !["ID", "Format", "Ordning", "Arbetsdagar", ...skip].includes(k),
         )
         .map((k) => {
+          if (k === "Timkostnad")
+            return (
+              <label key={k}>
+                {ui.timkostnad}
+                <input
+                  inputMode="decimal"
+                  placeholder={ui.valfritt}
+                  defaultValue={String(obj[k]).replace(".", ",")}
+                  onChange={(e) => {
+                    obj[k] = parseRate(e.target.value);
+                    refresh();
+                  }}
+                />
+              </label>
+            );
           const opts = k === "Typ" && obj.Datum ? exceptions : choices[k],
             num = typeof obj[k] === "number";
           const limit = dates.includes(k) ? dateLimit : undefined;
@@ -161,6 +178,9 @@ export function Fields({
                 <textarea {...attrs} />
               ) : (
                 <input
+                  step={
+                    k === "Timmar" || k === "Faktisktimmar" ? "any" : undefined
+                  }
                   min={limit?.min}
                   max={limit?.max}
                   type={
@@ -494,9 +514,9 @@ export function Editor({
                         for (const t of p.Aktiviteter.filter(
                           (x) => x.Fas === f.ID,
                         )) {
-                          const ID = id();
-                          map.set(t.ID, ID);
-                          p.Aktiviteter.push({ ...t, ID, Fas: F.ID });
+                          const copy = copyTaskPlan(t);
+                          map.set(t.ID, copy.ID);
+                          p.Aktiviteter.push({ ...copy, Fas: F.ID });
                         }
                         for (const b of [...p.Beroenden])
                           if (map.has(b.Till))
@@ -676,6 +696,7 @@ export function Editor({
         )}
         {mode === "resources" && (
           <>
+            <p>{ui.timprisTips}</p>
             {p.Resurser.map((r, i) => (
               <fieldset key={r.ID}>
                 <Fields obj={r} refresh={refresh} />
@@ -939,10 +960,10 @@ export function Editor({
                       warn((e as Error).message);
                       return;
                     }
-                    const ID = id();
+                    const copy = copyTaskPlan(a);
+                    const ID = copy.ID;
                     p.Aktiviteter.push({
-                      ...a,
-                      ID,
+                      ...copy,
                       Aktivitet: a.Aktivitet + ui.kopia,
                     });
                     p.Beroenden.push(

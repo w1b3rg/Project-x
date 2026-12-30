@@ -363,14 +363,12 @@ test("automatisk fasplan från projektstart och arbete i Gantt", async ({
   ).readFile((await file.path())!);
   page.on("dialog", (d) => d.accept());
   await page.reload();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "prov.xlsx",
-      mimeType:
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      buffer,
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "prov.xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer,
+  });
   await click("Importera");
   await expect(page.locator(".phase").nth(1)).toContainText("2027-01-15");
   await click("Faser");
@@ -650,3 +648,142 @@ test("Aktivitetsdatum begränsas av fas och projekt även vid fasbyte och massre
     "2027-01-06 – 2027-01-12",
   );
 });
+
+for (const width of [1440, 390])
+  test(
+    "Tid och kostnad, rapportering och Excel " + width,
+    async ({ page, context }) => {
+      await page.setViewportSize({ width, height: 870 });
+      page.setDefaultTimeout(11000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("dialog", (d) => {
+        if (d.type() === "alert") errors.push(d.message());
+        d.accept();
+      });
+      const click = (name: string) =>
+        page.getByRole("button", { name, exact: true }).first().click();
+      const nav = async () => {
+        if (width === 390)
+          await page.getByTitle("Meny", { exact: true }).click();
+        await page.getByTitle("Tid och kostnad", { exact: true }).click();
+      };
+      await page.goto("./");
+      await page.waitForSelector("h1");
+      if (width === 390) {
+        await page.evaluate(async () => {
+          await navigator.serviceWorker.ready;
+        });
+        await context.setOffline(true);
+        await page.reload();
+      }
+      await click("Skapa nytt projekt");
+      await page.getByLabel("Projektnamn").fill("Monteringscell");
+      await click("3. Faser");
+      await click("Ny fas");
+      await page.getByLabel("Fasnamn").fill("Förberedelser");
+      await click("Nästa");
+      await click("Skapa projekt");
+      await nav();
+      const dialog = page.getByRole("dialog");
+      await click("Hantera resurser");
+      await click("+ Ny resurs");
+      await dialog.getByLabel("Namn", { exact: true }).fill("Kim");
+      const rates = dialog.getByLabel("Timkostnad (kr/h)");
+      await rates.first().fill("-7");
+      await click("Tillämpa");
+      await expect(dialog.getByRole("alert")).toContainText("kr/h");
+      await rates.first().fill("600,50");
+      await click("+ Ny resurs");
+      await dialog.getByLabel("Namn", { exact: true }).last().fill("Alex");
+      await click("Tillämpa");
+      await click("Ny aktivitet");
+      await dialog
+        .getByLabel("Aktivitet", { exact: true })
+        .fill("Ta fram ritning");
+      await dialog.getByLabel("Kim", { exact: true }).check();
+      await dialog.getByLabel("Alex", { exact: true }).check();
+      await dialog.getByLabel("Planerade timmar").fill("8");
+      await click("Tillämpa");
+      const row = page.locator(".costTask").first();
+      const overview = page.locator(".costOverview");
+      await expect(row).toContainText("Pris saknas");
+      await expect(overview).toContainText("2 402 kr*");
+      await expect(page.locator(".costWarning")).toContainText("4 h");
+      await click("Hantera resurser");
+      await rates.last().fill("399,50");
+      await click("Tillämpa");
+      await expect(page.locator(".costWarning")).toHaveCount(0);
+      await expect(overview).toContainText("4 000 kr");
+      await click("Rapportera tid");
+      const estimate = dialog.getByLabel("Uppskattade timmar");
+      await estimate.fill("4");
+      await expect(dialog).toContainText("2 000 kr");
+      await dialog
+        .getByRole("button", { name: /Använd planerade arbetsdagar/ })
+        .click();
+      await expect(estimate).toHaveValue("8");
+      const added = dialog.getByLabel("Timmar att lägga till");
+      await added.fill("-1");
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      await expect(
+        dialog.getByRole("button", { name: "Tillämpa rapport" }),
+      ).toBeDisabled();
+      await added.fill("2,5");
+      await expect(dialog).toContainText("1 250 kr");
+      await page.screenshot({ path: "/tmp/px-time-" + width + ".png" });
+      await click("Tillämpa rapport");
+      await click("Rapportera tid");
+      await added.fill("1.5");
+      await click("Tillämpa rapport");
+      await expect(row).toContainText("2 000 kr");
+      await page.getByTitle("Ångra", { exact: true }).click();
+      await expect(row).toContainText("1 250 kr");
+      await page.getByTitle("Gör om", { exact: true }).click();
+      await click("Rapportera tid");
+      await click("Ange totalt utfall");
+      await dialog.getByLabel("Totalt arbetade timmar").fill("9");
+      await click("Tillämpa rapport");
+      await expect(overview).toContainText("+500 kr");
+      await expect(row).toContainText("4 500 kr");
+      await page.screenshot({ path: "/tmp/px-cost-" + width + ".png" });
+      expect(
+        await page
+          .locator(".costPage")
+          .evaluate((e) => e.scrollWidth <= e.clientWidth),
+      ).toBe(true);
+      const filter = page.getByLabel("Sök aktivitet eller resurs");
+      await filter.fill("Ingen träff");
+      await expect(row).toHaveCount(0);
+      await expect(overview).toContainText("4 500 kr");
+      await filter.fill("Alex");
+      await expect(row).toContainText("Ta fram ritning");
+      await click("Ta fram ritning");
+      await expect(dialog.getByLabel("Faktiska timmar")).toHaveValue("9");
+      await expect(dialog.getByLabel("Procent")).toHaveValue("0");
+      await click("Avbryt");
+      const dl = page.waitForEvent("download");
+      await page.getByTitle("Exportera Excel", { exact: true }).click();
+      const book = await dl;
+      await page.reload();
+      await page.locator("input[type=file]").setInputFiles({
+        name: "tid.xlsx",
+        mimeType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        buffer: await (
+          await import("node:fs/promises")
+        ).readFile((await book.path())!),
+      });
+      await click("Importera");
+      await nav();
+      await expect(row).toContainText("4 500 kr");
+      await expect(overview).toContainText("4 000 kr");
+      await click("Ta fram ritning");
+      await click("Duplicera");
+      await expect(page.locator(".costTask")).toHaveCount(2);
+      await expect(overview).toContainText("8 000 kr");
+      await expect(overview).toContainText("4 500 kr");
+      await expect(page.locator(".costTask").last()).toContainText("0 h");
+      expect(errors).toEqual([]);
+    },
+  );

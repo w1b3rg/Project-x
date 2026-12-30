@@ -14,9 +14,13 @@ React, strict TypeScript, Vite med relativa sökvägar, Tailwind och lokal CSS. 
 - files.ts startar en tillfällig worker för varje Excel-operation. excel.ts använder ExcelJS 4.4.0 (MIT) för format, frysta rubriker, filter och validering. fflate (MIT) räknar uppackade byte. Gränser är 8 MB fil, 32 MB uppackat, 300 arkivposter och 12 000 datarader per datablad. Tolkas som data, inga makron eller formler körs. Export genererar en ny fil och kontrollerar alla beständiga fält genom återläsning.
 - offline.mjs bygger en exakt lista över statiska resurser. Service worker använder separat cache per scope och bygge. Projekt och filhandtag finns bara i minne. CSP begränsar anslutningar till samma ursprung. Inga analysbibliotek.
 
-## XLSX 2
+## Kalkyl och rapportering
 
-Importen läser även format 1. Den ger gamla faser Plandagar 0 och behåller övergång på nästa arbetsdag. Export skriver alltid format 2. Vid skrivning via filhandtag återläses även filen på disken och jämförs byte för byte. En vanlig nedladdning ger en separat status utan sparbekräftelse.
+`costModel.ts` grupperar tilldelningar per aktivitets-ID och summerar aktiviteter per fas och projekt. Timmar och Faktisktimmar är aktivitetens samlade arbetsinsats. Vardera fördelas lika över alla tilldelningar. Timpris räknas i ören. Summan avrundas en gång per aktivitet innan projektet summeras. Timmar utan känt pris redovisas separat. Pris och tilldelning vid beräkningstillfället gäller även utfall. Ingen historik över enskilda rapporter lagras. `Costs.tsx` visar beräkningarna och skickar nya timvärden genom samma historik som aktivitetsredigeraren.
+
+## XLSX 3
+
+Importen läser även format 1 och 2 med tom Timkostnad. Format 1 får Plandagar 0 och behåller övergång på nästa arbetsdag. Export skriver alltid format 3. Vid skrivning via filhandtag återläses även filen på disken och jämförs byte för byte. En vanlig nedladdning ger en separat status utan sparbekräftelse.
 
 Vid import kopplas varje rad till ursprunglig rad i arbetsboken. Kolumner hittas via rubrik även om Excel-sortering flyttat faserna. Fel för enskilda fält innehåller blad, A1-adress, fältnamn och rättningsråd. Saknade blad och gränser för hela blad eller arkiv rapporteras på respektive nivå.
 
@@ -25,12 +29,12 @@ Använd den genererade mallen. Behåll blad och rubriker. ID är unik text, äve
 | Blad | Innehåll |
 | --- | --- |
 | Instruktioner | Råd vid manuell redigering |
-| Projekt | En rad, Format 2, ID, metadata, datum och version |
+| Projekt | En rad, Format 3, ID, metadata, datum och version |
 | Faser | Ordning från 1, ID, namn, färg i hex, väntetid, gränser och Plandagar. BeräknadStart och BeräknatSlut är härledda |
-| Aktiviteter | Fas är fas-ID. Start och Tidigast begränsar. Beräknade datum räknas om. Procent 0–100 styr status |
+| Aktiviteter | Fas är fas-ID. Start och Tidigast begränsar. Beräknade datum räknas om. Procent 0–100 styr status. Tomma Timmar och Faktisktimmar läses som noll. Om timpris finns exporteras även Uppskattad kostnad och Kostnadsutfall där prisunderlaget är komplett. Dessa grå kolumner ignoreras vid import |
 | Beroenden | Från och Till är aktivitets-ID, Typ FS/SS/FF/SF och heltal för Förskjutning |
 | Milstolpar | Endast översikt över aktiviteter med Dagar 0 |
-| Resurser | Kapacitet i timmar, Tillgänglighet i procent |
+| Resurser | Kapacitet i timmar, Tillgänglighet i procent, valfri Timkostnad i kr/h (0–100 000 med högst två decimaler) |
 | Resurstilldelning | Unika par av aktivitets-ID och resurs-ID |
 | Kalender | Datumintervall och Typ Ledig, Semester, Helgdag eller Arbetsdag |
 | Basplan | Ursprungliga datum per stabilt ID inklusive borttagna objekt |

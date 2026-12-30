@@ -2,7 +2,7 @@ export const id = () => crypto.randomUUID() as string;
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const project = () => ({
   ID: id(),
-  Format: "2",
+  Format: "3",
   Projektnamn: "",
   Projektnummer: "",
   Projektledare: "",
@@ -60,6 +60,7 @@ export const resource = () => ({
   Avdelning: "",
   Kapacitet: 8,
   Tillgänglighet: 100,
+  Timkostnad: "" as number | "",
   Kommentar: "",
 });
 export const rule = () => ({
@@ -93,6 +94,19 @@ export const schema = {
 };
 export type Plan = { [K in keyof typeof schema]: (typeof schema)[K][] };
 export type Task = Plan["Aktiviteter"][number];
+
+// A copy represents new work. Keep the estimate and leave the actuals on the original.
+export function copyTaskPlan(source: Task): Task {
+  return {
+    ...source,
+    ID: id(),
+    Faktisktimmar: 0,
+    FaktiskStart: "",
+    FaktisktSlut: "",
+    Procent: 0,
+  };
+}
+
 export const fresh = (): Plan => ({
   Projekt: [project()],
   Faser: [],

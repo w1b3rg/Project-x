@@ -4,6 +4,13 @@ Kör npm ci, npm run lint, npm test, npm run build och npm run e2e i den ordning
 
 ## Lokalt produktionsbygge
 
+### Version 1.3.0
+
+- Lint, TypeScript och produktionsbygge godkända. Vitest 19 av 19, Playwright 21 av 21 i Chromium.
+- Tid och kostnad testades i Chromium, Microsoft Edge, Firefox och Playwright WebKit vid 1440 och 390 px, med offline och omladdning vid 390 px. Testerna täcker valfri timkostnad, negativ inmatning, ofullständigt prisunderlag, uppskattning från arbetsdagar, tillägg med svenska decimaler, rättning, ångra/gör om, sökning, export och återöppning. Efter korrigeringen för kopiering kontrolleras även att dubblering av uppskattningen från 4 000 till 8 000 kr behåller utfallet 4 500 kr.
+- Äldre format 1 och 2 testas i Vitest. En tidigare exporterad format 2-fil öppnades i Chromium. En oberoende läsning av format 3 i openpyxl verifierade priserna 600,50, 399,50, tomt och 0 samt aktivitetsbeloppen 4 000,00 och 4 500,00 kr respektive 900,75 och 150,13 kr.
+- Visuell granskning i ljust och mörkt tema. Inget horisontellt överflöde i kostnadsfliken på 320, 390, 768, 1024 och 1366 px i provprojektet med två faser. Mobilstorlekar är emulerade. Microsoft Excel och Safari på fysisk enhet har inte testats.
+
 ### Version 1.2.2
 
 - De fem arbetsflödena på 390, 768, 1024, 1440 och 1920 px kontrollerar appversionen på startsidan, i ett öppet projekt med egen version R3 och under Hjälp. Vid 390 px körs projektdelen offline.

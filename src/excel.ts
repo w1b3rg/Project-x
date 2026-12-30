@@ -1,4 +1,5 @@
 import { ui } from "./locales";
+import { costs, parseRate, parseHours } from "./costModel";
 import Excel from "exceljs";
 import { Unzip, UnzipInflate } from "fflate";
 import { schema, dates, choices, exceptions, type Plan } from "./model";
@@ -48,14 +49,18 @@ export async function read(data: ArrayBuffer) {
         message,
     );
   };
-  let legacy = false;
+  let format = "3";
   for (const k of keys) {
     const ws = book.getWorksheet(k)!;
     if (ws.rowCount > 12001 || ws.columnCount > 60)
       throw Error(k + ui.högst12000RaderOch60Kolumner);
     const headers = ws.getRow(1).values as string[];
     const cols = Object.entries(schema[k])
-      .filter(([key]) => !(legacy && ["Fasbyte", "Plandagar"].includes(key)))
+      .filter(
+        ([key]) =>
+          !(format === "1" && ["Fasbyte", "Plandagar"].includes(key)) &&
+          !(format !== "3" && key === "Timkostnad"),
+      )
       .map(([key, v], idx) => {
         const col = headers.indexOf(key);
         if (col < 1 || headers.lastIndexOf(key) !== col)
@@ -75,8 +80,10 @@ export async function read(data: ArrayBuffer) {
       if (i === 1) return;
       const obj: Record<string, unknown> = {};
       source.set(obj, i);
-      if (legacy && k === "Faser") obj.Plandagar = 0;
-      if (legacy && k === "Inställningar") obj.Fasbyte = "Nästa arbetsdag";
+      if (format === "1" && k === "Faser") obj.Plandagar = 0;
+      if (format === "1" && k === "Inställningar")
+        obj.Fasbyte = "Nästa arbetsdag";
+      if (format !== "3" && k === "Resurser") obj.Timkostnad = "";
       for (const { key, v, col } of cols) {
         const cell = row.getCell(col),
           raw = cell.value;
@@ -98,7 +105,15 @@ export async function read(data: ArrayBuffer) {
           typeof raw === "boolean"
         )
           fail();
-        else if (typeof v === "number") {
+        else if (key === "Timkostnad") obj[key] = parseRate(String(raw ?? ""));
+        else if (key === "Timmar" || key === "Faktisktimmar") {
+          obj[key] =
+            raw === null || raw === ""
+              ? 0
+              : typeof raw === "number"
+                ? raw
+                : parseHours(String(raw));
+        } else if (typeof v === "number") {
           if (
             raw === null ||
             !String(raw).trim() ||
@@ -112,10 +127,10 @@ export async function read(data: ArrayBuffer) {
     });
     Object.assign(p, { [k]: rows });
     if (k === "Projekt" && rows.length === 1) {
-      legacy = rows[0].Format === "1";
-      if (legacy) rows[0].Format = "2";
-      else if (rows[0].Format !== "2")
-        throw cell(k, 0, "Format", ui.användFormat1Eller2);
+      format = rows[0].Format;
+      if (!["1", "2", "3"].includes(format))
+        throw cell(k, 0, "Format", ui.ogiltigtFilformat);
+      rows[0].Format = "3";
     }
   }
   p.Faser.sort((a, b) => a.Ordning - b.Ordning);
@@ -125,6 +140,10 @@ export async function read(data: ArrayBuffer) {
 export async function write(p: Plan) {
   const book = new Excel.Workbook(),
     s = schedule(p);
+  const amounts = p.Resurser.some((r) => r.Timkostnad !== "")
+    ? costs(p).rows
+    : undefined;
+  const money = ["Uppskattad kostnad", "Kostnadsutfall"];
   function sheet(
     name: string,
     fields: string[],
@@ -168,6 +187,8 @@ export async function write(p: Plan) {
         ].includes(key)
       )
         col.numFmt = "@";
+      if (key === "Timkostnad" || money.includes(key))
+        col.numFmt = '#,##0.00 "kr"';
       const opts =
         name === "Kalender" && key === "Typ" ? exceptions : choices[key];
       col.eachCell((cell, n) => {
@@ -191,6 +212,15 @@ export async function write(p: Plan) {
               formulae: ['"' + opts.join(",") + '"'],
               showErrorMessage: true,
             };
+          if (key === "Timkostnad")
+            cell.dataValidation = {
+              type: "decimal",
+              operator: "between",
+              formulae: [0, 100000],
+              allowBlank: true,
+              showErrorMessage: true,
+              error: ui.ogiltigTimkostnad,
+            };
           if (key === "Procent")
             cell.dataValidation = {
               type: "whole",
@@ -204,7 +234,7 @@ export async function write(p: Plan) {
   }
   sheet(
     "Instruktioner",
-    ["Project X · Format 2"],
+    ["Project X · Format 3"],
     [
       ui.blåRubrikIndataGråÖversiktRäknasOm,
       ui.behållIDSomTextOchAllaRubriker,
@@ -213,8 +243,9 @@ export async function write(p: Plan) {
       ui.arbetsdagar17FrånMåndagSenasteUndantag,
       ui.fasbyteSammaDagEllerNästaArbetsdag,
       ui.plandagarAnvändsBaraNärFasenSaknarAktiviteter,
+      ui.kostnadExcel,
       ui.ändraInteBasplanAnvändIngaFormler,
-    ].map((x) => ({ "Project X · Format 2": x })),
+    ].map((x) => ({ "Project X · Format 3": x })),
   );
   for (const k of keys) {
     const cols = Object.keys(schema[k]);
@@ -232,13 +263,24 @@ export async function write(p: Plan) {
     else if (k === "Aktiviteter")
       sheet(
         k,
-        [...cols, "BeräknadStart", "BeräknatSlut"],
-        p.Aktiviteter.map((a) => ({
-          ...a,
-          BeräknadStart: s.get(a.ID).start,
-          BeräknatSlut: s.get(a.ID).end,
-        })),
-        2,
+        [...cols, "BeräknadStart", "BeräknatSlut", ...(amounts ? money : [])],
+        p.Aktiviteter.map((a, i) => {
+          const row = amounts?.[i];
+          return {
+            ...a,
+            BeräknadStart: s.get(a.ID).start,
+            BeräknatSlut: s.get(a.ID).end,
+            [money[0]]:
+              row?.estimate.priced && !row.estimate.unpriced
+                ? row.estimate.ore / 100
+                : null,
+            [money[1]]:
+              row?.actual.priced && !row.actual.unpriced
+                ? row.actual.ore / 100
+                : null,
+          };
+        }),
+        amounts ? 4 : 2,
       );
     else sheet(k, cols, p[k], k === "Basplan" ? cols.length : 0);
   }

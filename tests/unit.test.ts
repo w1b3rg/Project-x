@@ -416,3 +416,95 @@ test("Tom fas utan slut kan planeras och gemensamma datum kontrolleras vid mass�
     max: "2199-12-31",
   });
 });
+
+import { costs, reportedHours, parseRate } from "../src/costModel";
+function costFixture() {
+  const p = fixture();
+  p.Resurser = [
+    { ...resource(), ID: "R1", Namn: "Kim", Timkostnad: 600.5 },
+    { ...resource(), ID: "R2", Namn: "Alex", Timkostnad: 399.5 },
+  ];
+  p.Resurstilldelning = [
+    { AktivitetsID: "A", ResursID: "R1" },
+    { AktivitetsID: "A", ResursID: "R2" },
+    { AktivitetsID: "D", ResursID: "R1" },
+  ];
+  Object.assign(p.Aktiviteter[0], { Timmar: 8, Faktisktimmar: 9 });
+  Object.assign(p.Aktiviteter[3], { Timmar: 1.5, Faktisktimmar: 0.25 });
+  return p;
+}
+test("Tid och kostnad delar timmar exakt en gång, summerar per fas och avrundar ören per aktivitet", () => {
+  const p = costFixture();
+  const data = costs(p);
+  expect(data.estimate.hours).toBe(9.5);
+  expect(data.actual.hours).toBe(9.25);
+  expect(data.phases[0].estimate.ore).toBe(400000);
+  expect(data.phases[0].actual.ore).toBe(450000);
+  expect(data.estimate.ore).toBe(490075);
+  expect(data.actual.ore).toBe(465013);
+  expect(data.actual.unpriced).toBe(0);
+  expect(reportedHours(0.1, "0,2", true)).toBe(0.3);
+  expect(reportedHours(25, "0", false)).toBe(0);
+  expect(parseRate("0,00")).toBe(0);
+  for (const bad of ["-1", "1.234", "abc", "=A1"])
+    expect(parseRate(bad)).toBeNaN();
+});
+test("Saknat timpris, gratis resurs och otilldelat arbete hålls isär", () => {
+  const p = costFixture();
+  p.Resurser[1].Timkostnad = "";
+  p.Aktiviteter[1].Timmar = 3;
+  const data = costs(p);
+  expect(data.rows[0].estimate.ore).toBe(240200);
+  expect(data.estimate.unpriced).toBe(7);
+  expect(data.actual.unpriced).toBe(4.5);
+  expect(data.rows[1].estimate.priced).toBe(false);
+  p.Resurser[0].Timkostnad = 0;
+  const free = costs(p).rows[3];
+  expect(free.actual).toEqual({
+    hours: 0.25,
+    ore: 0,
+    priced: true,
+    unpriced: 0,
+  });
+  expect(schedule(p).end).toBe("2027-01-12");
+});
+test("Timkostnad återläses från XLSX och felaktigt timpris pekas ut", async () => {
+  const p = costFixture();
+  p.Resurser.push(
+    { ...resource(), Namn: "Obestämt" },
+    { ...resource(), Namn: "Utan kostnad", Timkostnad: 0 },
+  );
+  const buf = await write(p);
+  writeFileSync("/tmp/px-kostnad.xlsx", new Uint8Array(buf));
+  expect(await read(buf)).toEqual(p);
+  const w = new Excel.Workbook();
+  await w.xlsx.load(buf);
+  const a = w.getWorksheet("Aktiviteter")!;
+  const col = (a.getRow(1).values as string[]).indexOf("Kostnadsutfall");
+  expect(a.getCell(2, col).value).toBe(4500);
+  a.getCell(2, col).value = 123;
+  const r = w.getWorksheet("Resurser")!;
+  r.getCell("G2").value = "500,25";
+  a.getCell("J2").value = null;
+  const changed = await read(await w.xlsx.writeBuffer());
+  expect(changed.Resurser[0].Timkostnad).toBe(500.25);
+  expect(changed.Aktiviteter[0].Timmar).toBe(0);
+  expect(costs(changed).rows[0].actual.ore).toBe(404888);
+  for (const bad of [-1, 1.005, 100001, { formula: "2+2" }]) {
+    r.getCell("G2").value = bad;
+    await expect(read(await w.xlsx.writeBuffer())).rejects.toThrow(
+      "Resurser · G2",
+    );
+  }
+});
+test("XLSX 2 utan timpris bevarar timmar", async () => {
+  const p = costFixture();
+  const w = new Excel.Workbook();
+  await w.xlsx.load(await write(p));
+  w.getWorksheet("Projekt")!.getCell("B2").value = "2";
+  w.getWorksheet("Resurser")!.spliceColumns(7, 1);
+  const migrated = await read(await w.xlsx.writeBuffer());
+  p.Resurser.forEach((r) => (r.Timkostnad = ""));
+  expect(migrated).toEqual(p);
+  expect(costs(migrated).actual.unpriced).toBe(9.25);
+});

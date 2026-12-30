@@ -32,8 +32,8 @@ export function validate(p: Plan, cell: Location = defaultLocation) {
         Object.keys(schema[k])[0],
         ui.angeExaktEnDatarad,
       );
-  if (p.Projekt[0].Format !== "2")
-    throw cell("Projekt", 0, "Format", ui.användFormat1Eller2);
+  if (p.Projekt[0].Format !== "3")
+    throw cell("Projekt", 0, "Format", ui.ogiltigtFilformat);
   for (const k of Object.keys(schema) as (keyof Plan)[])
     p[k].forEach((row, i) => {
       const r = row as Record<string, any>;
@@ -42,6 +42,18 @@ export function validate(p: Plan, cell: Location = defaultLocation) {
           bad = (why: string) => {
             throw cell(k, i, key, why);
           };
+        if (key === "Timkostnad") {
+          if (
+            x !== "" &&
+            (typeof x !== "number" ||
+              !Number.isFinite(x) ||
+              x < 0 ||
+              x > 100000 ||
+              Math.round(x * 100) / 100 !== x)
+          )
+            bad(ui.ogiltigTimkostnad);
+          continue;
+        }
         if (typeof x !== typeof value) bad(ui.kontrolleraDatatyp);
         if (
           [

@@ -2,6 +2,7 @@ export const sv = {
   locale: "sv-SE",
   ui: {
     aktiviteter: "Aktiviteter ",
+    enAktivitet: "aktivitet ·",
     antalAktiviteter: "aktiviteter ·",
     aktiviteterEfterStatus: "Aktiviteter efter status",
     aktiviteternaTarÖverLängdenNärDenFörsta:
@@ -37,7 +38,53 @@ export const sv = {
     angeÅÅÅÅMMDD19702199: "ange ÅÅÅÅ-MM-DD, 1970–2199",
     anpassad: "Anpassad",
     ansvarig: "Ansvarig",
-    användFormat1Eller2: "Använd format 1 eller 2",
+    ogiltigtFilformat: "Använd format 1, 2 eller 3",
+    timkostnad: "Timkostnad (kr/h)",
+    ogiltigTimkostnad:
+      "Ange 0–100 000 kr/h med högst två decimaler eller lämna fältet tomt.",
+    valfritt: "Valfritt",
+    timprisTips:
+      "Timkostnaden är valfri. Lämna tomt om priset är okänt. Ange 0 för en kostnadsfri resurs. Ändrat pris räknar om både uppskattad och rapporterad kostnad.",
+    kostnadExcel:
+      "Timkostnad i kr/h är valfri. Timmar och Faktisktimmar delas lika mellan tilldelade resurser. Grå kostnader uppdateras vid export och lämnas tomma om pris saknas.",
+    tidKostnad: "Tid och kostnad",
+    arbetstid: "Arbetstid",
+    arbetskostnad: "Arbetskostnad",
+    uppskattat: "Uppskattat",
+    utfall: "Utfall",
+    skillnad: "Skillnad",
+    omKalkyl: "Så beräknas tid och kostnad",
+    kostnadTips:
+      "Ange uppskattade timmar och rapportera arbetad tid per aktivitet. Klicka på aktivitetsnamnet för att tilldela resurser. Timkostnad är valfri och anges under Hantera resurser.",
+    beräkningTips:
+      "Timmarna gäller hela aktiviteten och delas lika mellan tilldelade resurser. Kostnaden beräknas med aktuella timpriser. Ändras pris eller tilldelning räknas även utfallet om. Skillnad är utfall hittills minus uppskattat. Rapportering påverkar inte datum eller färdiggrad.",
+    timrapportTips:
+      "Tid och kostnad är valfritt. Ange timmar via Rapportera tid. Ange timkostnad under Hantera resurser och tilldela resurser i aktiviteten. Estimat och utfall sparas i projektets Excel-fil.",
+    ingaAktiviteterKostnad:
+      "Lägg till en aktivitet för att uppskatta tid och följa upp utfallet.",
+    resursSaknas: "Ingen resurs",
+    prisSaknas: "Pris saknas",
+    delbelopp:
+      "Belopp med * är delbelopp. Streck betyder att kostnaden inte kan beräknas.",
+    utanTimpris: "Utan timpris",
+    rapporteraTid: "Rapportera tid",
+    läggTillTid: "Lägg till tid",
+    angeTotalt: "Ange totalt utfall",
+    tillkommandeTimmar: "Timmar att lägga till",
+    timmarTotalt: "Totalt arbetade timmar",
+    uppskattadeTimmar: "Uppskattade timmar",
+    användDagar: "Använd planerade arbetsdagar",
+    redanRapporterat: "Redan rapporterat",
+    nyttUtfall: "Nytt utfall",
+    sparaRapport: "Tillämpa rapport",
+    timmarFel:
+      "Ange timmar mellan 0 och 100 000. Använd komma eller punkt för decimaler.",
+    kostnadPerAktivitet: "Per aktivitet",
+    kostnadFörklaring:
+      "Timpris saknas för hela eller delar av den angivna tiden.",
+    prisEnhet: "kr/h",
+    kronor: "kr",
+    sökKostnad: "Sök aktivitet eller resurs",
     arbetsdagar: "arbetsdagar",
     arbetsdagar0Milstolpe: "Arbetsdagar (0 = milstolpe)",
     arbetsdagar17FrånMåndagSenasteUndantag:
@@ -569,6 +616,8 @@ export const sv = {
     Till: "Till",
     Tillgänglighet: "Tillgänglighet",
     Timmar: "Timmar",
+    Timkostnad: "Timkostnad",
+    "Tid och kostnad": "Tid och kostnad",
     Tis: "Tis",
     Tor: "Tor",
     Typ: "Typ",

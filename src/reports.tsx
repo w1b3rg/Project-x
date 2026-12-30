@@ -1,4 +1,4 @@
-import { ui, term } from "./locales";
+import { ui, term, locale } from "./locales";
 import { type Plan, status, statuses } from "./model";
 import { type Row, type Schedule, progress, snapshot } from "./schedule";
 import { matches } from "./gantt";
@@ -92,6 +92,12 @@ export function Reports({
                 {cap} {ui.hDag}{" "}
                 {[...load.values()].reduce((n, l) => n + l.hours, 0).toFixed(1)}{" "}
                 {ui.hPlanerat}
+                {r.Timkostnad !== "" && (
+                  <>
+                    {" "}
+                    · {r.Timkostnad.toLocaleString(locale)} {ui.prisEnhet}
+                  </>
+                )}
               </p>
               <div className="flex overflow-auto gap-2">
                 {[...load]

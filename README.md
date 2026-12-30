@@ -38,6 +38,22 @@ Ctrl eller Cmd + Z ångrar, Skift + samma kombination gör om. Ctrl + Y fungerar
 - Använd plustecknet på fasraden för att lägga en aktivitet i rätt fas. Fältet **Startdatum** följer planen tills du själv väljer ett datum. Ett manuellt datum sätter en tidigaste gräns. Välj **Återställ automatiskt** för att släppa den. Väntetid, arbetskalender, övriga startgränser och beroenden gäller fortfarande. Mål, basplan och faktiska datum ligger kvar.
 - **Statusdatum** är jämförelsedagen i uppföljningen. Om en ofärdig aktivitet skulle ha slutat den 10:e räknas den som försenad från den 11:e. Välj **Följ dagens datum** för att ta bort en egen jämförelsedag. Registrerad färdiggrad visar det senaste värdet, även om du väljer ett tidigare datum.
 
+## Tid och kostnad
+
+Du kan planera hela projektet utan att ange tid eller priser. Det går också att följa enbart arbetstid.
+
+1. Öppna **Tid och kostnad → Hantera resurser**. Ange valfritt **Timkostnad (kr/h)**, till exempel 600,50. Tomt fält betyder okänt pris. Ange 0 för en kostnadsfri resurs.
+2. Klicka på aktivitetsnamnet och välj resurser. Fritextfältet **Ansvarig** används enbart för information.
+3. Välj **Rapportera tid** på aktiviteten. Ange uppskattade timmar eller välj **Använd planerade arbetsdagar** för att multiplicera längden med kalenderns timmar per arbetsdag. Knappen fyller i ett förslag som du kan ändra. Uppskattningen ligger kvar om du senare ändrar tidsplanen.
+4. Välj **Lägg till tid** för nya timmar eller **Ange totalt utfall** för en rättning. Granska beloppen och välj **Tillämpa rapport**. Uppskattningen och utfallet är samma timmar som i aktivitetspanelen. Utfallet är en löpande summa per aktivitet. Inga enskilda rapporter, datum eller personliga tidkort sparas. Datum och färdiggrad påverkas inte.
+5. Exportera Excel-filen för att behålla ändringarna. Nya filer använder format 3 och kräver Project X 1.3.0 eller senare. Spara gärna en ny kopia när du öppnar en äldre fil.
+
+Timmarna avser allt arbete på aktiviteten. Med två resurser och 8 timmar räknas 4 timmar per resurs. Vid 600 respektive 400 kr/h blir uppskattningen 4 000 kr. Rapporterar du 9 timmar blir utfallet 4 500 kr och skillnaden +500 kr. Ändrar du pris eller tilldelning räknas även tidigare rapporterad tid om.
+
+När du duplicerar en aktivitet eller fas följer uppskattningen med. Kopian börjar med noll rapporterade timmar, noll procents färdiggrad och tomma faktiska datum.
+
+Saknas en resurs eller ett pris syns hur många timmar som saknar pris. En stjärna markerar delbelopp och streck visas där kostnaden saknas. Sökning begränsar raderna och lämnar projektsummorna oförändrade.
+
 ## Staplar, rapporter och större ändringar
 
 **Stapeltext** eller ett tryck på projektstapeln öppnar val för projekt, faser och aktiviteter. Välj exempelvis startdatum, slutdatum, beskrivning, ansvarig och resurser. Tomma fält utelämnas. Tryck på texten för att läsa den i sin helhet. Valen gäller under sessionen.

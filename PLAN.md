@@ -67,3 +67,11 @@ Kryss betyder genomförd utvecklingsetapp. Testomfattning och öppna kontroller 
 
 - [x] Använd samma versionsnummer i appens sidhuvud och Hjälp.
 - [x] Håll appversionen åtskild från projektets versionsbeteckning och Excel-formatet.
+
+## Uppföljning 1.3.0
+
+- [x] Valfri timkostnad per resurs i kronor med ören och tydlig skillnad mellan saknat pris och noll.
+- [x] Tid och kostnad med estimat och utfall för aktivitet, fas och hela projektet.
+- [x] Lägg till tid eller korrigera utfallet per aktivitet med förhandsvisning och ångra.
+- [x] Lokal Excel-lagring, äldre format och test av återläsning, mobil och offline.
+- [x] Kopiering utan dubbelräkning av utfall.
